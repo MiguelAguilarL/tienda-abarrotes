@@ -84,4 +84,31 @@ export const tiendaController = {
       next(error);
     }
   },
+
+  async getCompras(req, res, next) {
+    try {
+      const data = await tiendaService.listarCompras();
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async getCompraById(req, res, next) {
+    try {
+      const data = await tiendaService.obtenerCompraPorId(req.params.id);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createCompra(req, res, next) {
+    try {
+      const data = await tiendaService.registrarCompra(req.body);
+      res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
 };

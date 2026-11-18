@@ -35,6 +35,13 @@ export const tiendaApi = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  getCompras: () => apiRequest('/compras'),
+  getCompraById: (id) => apiRequest(`/compras/${id}`),
+  createCompra: (body) =>
+    apiRequest('/compras', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 };
 
 export function getSessionEmployee() {

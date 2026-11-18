@@ -10,6 +10,7 @@ export default function PurchaseItemsTable({
   onProductChange,
   onQtyChange,
   onCostChange,
+  onExpirationChange,
   onAddRow,
   onRemoveRow,
 }) {
@@ -27,7 +28,7 @@ export default function PurchaseItemsTable({
               Partidas de Entrada (d_compra)
             </span>
             <span className="font-body-sm text-body-sm text-on-surface-variant">
-              Especifica volumen, costos unitarios pactados e incrementos de stock
+              Especifica volumen, costo unitario y fecha de caducidad para el nuevo lote en inventario
             </span>
           </div>
         </div>
@@ -47,11 +48,12 @@ export default function PurchaseItemsTable({
           <thead>
             <tr className="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
               <th className="py-3 px-space-md w-12 text-center">#</th>
-              <th className="py-3 px-space-md min-w-[260px]">Producto</th>
-              <th className="py-3 px-space-md w-36">Categoría</th>
-              <th className="py-3 px-space-md w-44 text-center">Cantidad</th>
-              <th className="py-3 px-space-md w-40">Costo Unitario</th>
-              <th className="py-3 px-space-md w-36 text-right">Subtotal</th>
+              <th className="py-3 px-space-md min-w-[230px]">Producto</th>
+              <th className="py-3 px-space-md w-32">Categoría</th>
+              <th className="py-3 px-space-md w-40 text-center">Cantidad</th>
+              <th className="py-3 px-space-md w-36">Costo Unitario</th>
+              <th className="py-3 px-space-md w-40">F. Caducidad *</th>
+              <th className="py-3 px-space-md w-32 text-right">Subtotal</th>
               <th className="py-3 px-space-md w-16 text-center">Acción</th>
             </tr>
           </thead>
@@ -59,7 +61,7 @@ export default function PurchaseItemsTable({
             {items.length === 0 ? (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={8}
                   className="py-8 px-space-md text-center text-on-surface-variant"
                 >
                   No hay productos disponibles en la base de datos.
@@ -145,13 +147,23 @@ export default function PurchaseItemsTable({
                         </span>
                         <input
                           type="number"
-                          min="0"
+                          min="0.50"
                           step="0.50"
                           value={row.costo}
                           onChange={(e) => onCostChange(row.rowId, e.target.value)}
                           className="w-full h-10 pl-7 pr-3 rounded-lg bg-surface-container-low font-code-num text-code-num text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container/30"
                         />
                       </div>
+                    </td>
+
+                    <td className="py-3 px-space-md">
+                      <input
+                        type="date"
+                        required
+                        value={row.f_caducidad}
+                        onChange={(e) => onExpirationChange(row.rowId, e.target.value)}
+                        className="w-full h-10 px-2.5 rounded-lg bg-surface-container-low font-code-num text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                      />
                     </td>
 
                     <td className="py-3 px-space-md text-right font-code-num text-code-num font-semibold text-on-surface">
@@ -201,7 +213,7 @@ export default function PurchaseItemsTable({
             verified
           </span>
           <span>
-            Catálogo de productos y proveedores consultado directamente desde MySQL.
+            Cada partida registrada generará automáticamente su lote en el inventario.
           </span>
         </div>
       </div>

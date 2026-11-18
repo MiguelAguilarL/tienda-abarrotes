@@ -267,7 +267,7 @@ export const tiendaModel = {
       );
       const idVenta = ventaResult.insertId;
 
-      // 5. Insertar d_venta y descontar stock de inventario (FEFO: caducidad más próxima)
+      // 5. Insertar d_venta y descontar stock de inventario aplicando FIFO (f_entrada ASC)
       for (const item of preparedItems) {
         await connection.query(
           'INSERT INTO d_venta (id_venta, id_producto, cantidad_venta, p_unitario) VALUES (?, ?, ?, ?)',
@@ -280,7 +280,7 @@ export const tiendaModel = {
           SELECT id_inventario, stock
           FROM inventario
           WHERE id_producto = ? AND stock > 0
-          ORDER BY f_caducidad ASC, id_inventario ASC
+          ORDER BY f_entrada ASC, id_inventario ASC
           FOR UPDATE
           `,
           [item.id_producto],
@@ -288,11 +288,21 @@ export const tiendaModel = {
 
         for (const lote of lotes) {
           if (remaining <= 0) break;
-          const deduct = Math.min(remaining, Number(lote.stock));
-          await connection.query(
-            'UPDATE inventario SET stock = stock - ? WHERE id_inventario = ?',
-            [deduct, lote.id_inventario],
-          );
+          const currentStock = Number(lote.stock);
+          const deduct = Math.min(remaining, currentStock);
+
+          if (deduct >= currentStock) {
+            await connection.query(
+              'DELETE FROM inventario WHERE id_inventario = ?',
+              [lote.id_inventario],
+            );
+          } else {
+            await connection.query(
+              'UPDATE inventario SET stock = stock - ? WHERE id_inventario = ?',
+              [deduct, lote.id_inventario],
+            );
+          }
+
           remaining -= deduct;
         }
       }
@@ -301,6 +311,169 @@ export const tiendaModel = {
 
       const fullSale = await tiendaModel.getVentaById(idVenta, connection);
       return fullSale;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  },
+
+  async getCompras() {
+    const [rows] = await pool.query(`
+      SELECT
+        c.id_compra,
+        c.fecha_compra,
+        c.id_proveedor,
+        pr.nombre_proveedor,
+        pr.correo_proveedor,
+        pr.tel,
+        c.id_empleado,
+        e.nombre_empleado,
+        e.puesto,
+        COALESCE(SUM(dc.cantidad_compra), 0) AS total_piezas,
+        COALESCE(SUM(dc.cantidad_compra * dc.costo), 0) AS total
+      FROM compra c
+      INNER JOIN proveedor pr ON c.id_proveedor = pr.id_proveedor
+      INNER JOIN empleado e ON c.id_empleado = e.id_empleado
+      LEFT JOIN d_compra dc ON c.id_compra = dc.id_compra
+      GROUP BY
+        c.id_compra, c.fecha_compra,
+        c.id_proveedor, pr.nombre_proveedor, pr.correo_proveedor, pr.tel,
+        c.id_empleado, e.nombre_empleado, e.puesto
+      ORDER BY c.id_compra DESC
+    `);
+    return rows;
+  },
+
+  async getCompraById(idCompra, connection = pool) {
+    const [headerRows] = await connection.query(
+      `
+      SELECT
+        c.id_compra,
+        c.fecha_compra,
+        c.id_proveedor,
+        pr.nombre_proveedor,
+        pr.correo_proveedor,
+        pr.tel,
+        c.id_empleado,
+        e.nombre_empleado,
+        e.puesto
+      FROM compra c
+      INNER JOIN proveedor pr ON c.id_proveedor = pr.id_proveedor
+      INNER JOIN empleado e ON c.id_empleado = e.id_empleado
+      WHERE c.id_compra = ?
+      `,
+      [idCompra],
+    );
+
+    if (headerRows.length === 0) return null;
+
+    const [detailRows] = await connection.query(
+      `
+      SELECT
+        dc.id_d_compra,
+        dc.id_producto,
+        p.nombre_producto,
+        p.categoria,
+        dc.cantidad_compra,
+        dc.costo,
+        (dc.cantidad_compra * dc.costo) AS subtotal
+      FROM d_compra dc
+      INNER JOIN producto p ON dc.id_producto = p.id_producto
+      WHERE dc.id_compra = ?
+      ORDER BY dc.id_d_compra ASC
+      `,
+      [idCompra],
+    );
+
+    const total = detailRows.reduce(
+      (acc, item) => acc + Number(item.subtotal),
+      0,
+    );
+    const totalPiezas = detailRows.reduce(
+      (acc, item) => acc + Number(item.cantidad_compra),
+      0,
+    );
+
+    return {
+      ...headerRows[0],
+      total_piezas: totalPiezas,
+      total,
+      detalles: detailRows.map((d) => ({
+        ...d,
+        cantidad_compra: Number(d.cantidad_compra),
+        costo: Number(d.costo),
+        subtotal: Number(d.subtotal),
+      })),
+    };
+  },
+
+  async createCompraTransaction({ id_proveedor, id_empleado, fecha_compra, items }) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+
+      // 1. Verificar proveedor y empleado
+      const [provRows] = await connection.query(
+        'SELECT id_proveedor FROM proveedor WHERE id_proveedor = ?',
+        [id_proveedor],
+      );
+      if (provRows.length === 0) {
+        const err = new Error('El proveedor especificado no existe en la BD.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const [empRows] = await connection.query(
+        'SELECT id_empleado FROM empleado WHERE id_empleado = ?',
+        [id_empleado],
+      );
+      if (empRows.length === 0) {
+        const err = new Error('El empleado especificado no existe en la BD.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      // 2. Verificar que todos los productos existan
+      for (const item of items) {
+        const [prodRows] = await connection.query(
+          'SELECT id_producto FROM producto WHERE id_producto = ?',
+          [item.id_producto],
+        );
+        if (prodRows.length === 0) {
+          const err = new Error(
+            `El producto id=${item.id_producto} no existe en la BD.`,
+          );
+          err.statusCode = 400;
+          throw err;
+        }
+      }
+
+      // 3. Insertar encabezado en compra
+      const [compraResult] = await connection.query(
+        'INSERT INTO compra (id_proveedor, id_empleado, fecha_compra) VALUES (?, ?, ?)',
+        [id_proveedor, id_empleado, fecha_compra],
+      );
+      const idCompra = compraResult.insertId;
+
+      // 4. Insertar d_compra y crear nuevo lote en inventario
+      for (const item of items) {
+        await connection.query(
+          'INSERT INTO d_compra (id_compra, id_producto, cantidad_compra, costo) VALUES (?, ?, ?, ?)',
+          [idCompra, item.id_producto, item.cantidad_compra, item.costo],
+        );
+
+        await connection.query(
+          'INSERT INTO inventario (id_producto, f_entrada, f_caducidad, stock) VALUES (?, ?, ?, ?)',
+          [item.id_producto, fecha_compra, item.f_caducidad, item.cantidad_compra],
+        );
+      }
+
+      await connection.commit();
+
+      const fullPurchase = await tiendaModel.getCompraById(idCompra, connection);
+      return fullPurchase;
     } catch (error) {
       await connection.rollback();
       throw error;

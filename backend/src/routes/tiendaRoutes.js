@@ -12,5 +12,8 @@ router.get('/inventario', tiendaController.getInventario);
 router.get('/ventas', tiendaController.getVentas);
 router.get('/ventas/:id', tiendaController.getVentaById);
 router.post('/ventas', tiendaController.createVenta);
+router.get('/compras', tiendaController.getCompras);
+router.get('/compras/:id', tiendaController.getCompraById);
+router.post('/compras', tiendaController.createCompra);
 
 export default router;

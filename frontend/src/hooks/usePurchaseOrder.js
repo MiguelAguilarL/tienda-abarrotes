@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { tiendaApi } from '../services/api';
 
+function getDefaultExpirationDate() {
+  const date = new Date();
+  date.setDate(date.getDate() + 30);
+  return date.toISOString().split('T')[0];
+}
+
 /**
- * Custom Hook que carga proveedores y productos reales desde MySQL
- * para la pantalla de Compras en modo solo lectura.
+ * Custom Hook que gestiona el estado de la orden de compra conectada a MySQL.
  */
 export function usePurchaseOrder() {
   const [providers, setProviders] = useState([]);
@@ -34,8 +39,9 @@ export function usePurchaseOrder() {
             {
               rowId: 1,
               id_producto: prodData[0].id_producto,
-              cantidad_compra: 1,
+              cantidad_compra: 10,
               costo: prodData[0].p_actual,
+              f_caducidad: getDefaultExpirationDate(),
             },
           ]);
         }
@@ -81,9 +87,17 @@ export function usePurchaseOrder() {
   }, []);
 
   const updateItemCost = useCallback((rowId, nextCost) => {
-    const parsed = Math.max(0, Number(nextCost) || 0);
+    const parsed = Math.max(0.01, Number(nextCost) || 0);
     setItems((prev) =>
       prev.map((row) => (row.rowId === rowId ? { ...row, costo: parsed } : row)),
+    );
+  }, []);
+
+  const updateItemExpiration = useCallback((rowId, nextDate) => {
+    setItems((prev) =>
+      prev.map((row) =>
+        row.rowId === rowId ? { ...row, f_caducidad: nextDate } : row,
+      ),
     );
   }, []);
 
@@ -95,8 +109,9 @@ export function usePurchaseOrder() {
       {
         rowId: Date.now() + Math.random(),
         id_producto: defaultProduct.id_producto,
-        cantidad_compra: 1,
+        cantidad_compra: 10,
         costo: defaultProduct.p_actual,
+        f_caducidad: getDefaultExpirationDate(),
       },
     ]);
   }, [products]);
@@ -118,8 +133,9 @@ export function usePurchaseOrder() {
         {
           rowId: Date.now(),
           id_producto: products[0].id_producto,
-          cantidad_compra: 1,
+          cantidad_compra: 10,
           costo: products[0].p_actual,
+          f_caducidad: getDefaultExpirationDate(),
         },
       ]);
     }
@@ -155,6 +171,7 @@ export function usePurchaseOrder() {
     updateItemProduct,
     updateItemQty,
     updateItemCost,
+    updateItemExpiration,
     addRow,
     removeRow,
     resetOrder,

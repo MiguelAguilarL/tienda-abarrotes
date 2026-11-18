@@ -4,6 +4,25 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 
 ---
 
+## [Compras Funcionales + Reporte de Compras + FIFO en Inventario] - 2026-11-17
+
+### Cambios Realizados
+- **Backend (`backend/`)**:
+  - `tiendaModel.js`, `tiendaService.js`, `tiendaController.js`, `tiendaRoutes.js`: Se agregaron los endpoints `GET /api/compras`, `GET /api/compras/:id` y `POST /api/compras`.
+  - Transacción atómica en `createCompraTransaction`: inserta en `compra`, `d_compra` y crea automáticamente los nuevos lotes en `inventario` con `f_entrada`, `f_caducidad` y `stock`.
+  - **FIFO + Limpieza en Ventas (`createVentaTransaction`)**: Se actualizó el descuento de lotes en `inventario` a orden **FIFO** (`ORDER BY f_entrada ASC, id_inventario ASC`) y se implementó la eliminación automática (`DELETE FROM inventario WHERE id_inventario = ?`) cuando un lote llega a `stock = 0`.
+- **Frontend (`frontend/`)**:
+  - `services/api.js`: Métodos `getCompras()`, `getCompraById(id)` y `createCompra(body)`.
+  - `PurchaseTicketModal.jsx`: Modal reutilizable para mostrar el Ticket de Compra completo.
+  - `usePurchaseOrder.js`, `PurchaseItemsTable.jsx` y `CompraPage.jsx`: Campo `F. Caducidad` por partida y registro real en MySQL mediante `POST /api/compras`, mostrando el Ticket de Compra al confirmar.
+  - `ReportesPage.jsx`: Se añadieron pestañas para **Ventas** y **Compras**, tabla de compras realizadas y apertura de `PurchaseTicketModal` al hacer clic en cualquier compra.
+
+### Verificación
+- Backend vs MySQL: `compras=4`, `compra1_items=3`.
+- Frontend: `pnpm run lint` (0 errores) y `pnpm run build` (52 módulos compilados en `430ms`).
+
+---
+
 ## [Punto de Venta Funcional + Reportes de Ventas] - 2026-11-16
 
 ### Cambios Realizados

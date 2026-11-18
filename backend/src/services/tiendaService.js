@@ -139,4 +139,108 @@ export const tiendaService = {
       items: normalizedItems,
     });
   },
+
+  async listarCompras() {
+    const rows = await tiendaModel.getCompras();
+    return rows.map((row) => ({
+      ...row,
+      total_piezas: Number(row.total_piezas),
+      total: Number(row.total),
+    }));
+  },
+
+  async obtenerCompraPorId(idCompra) {
+    const id = Number(idCompra);
+    if (!Number.isInteger(id) || id <= 0) {
+      const err = new Error('ID de compra inválido.');
+      err.statusCode = 400;
+      throw err;
+    }
+    const compra = await tiendaModel.getCompraById(id);
+    if (!compra) {
+      const err = new Error(`No se encontró la compra #${id}.`);
+      err.statusCode = 404;
+      throw err;
+    }
+    return compra;
+  },
+
+  async registrarCompra(payload) {
+    const { id_proveedor, id_empleado, fecha_compra, items } = payload || {};
+
+    const provId = Number(id_proveedor);
+    const empId = Number(id_empleado);
+
+    if (!Number.isInteger(provId) || provId <= 0) {
+      const err = new Error('Se requiere un id_proveedor válido.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (!Number.isInteger(empId) || empId <= 0) {
+      const err = new Error('Se requiere un id_empleado válido.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (!Array.isArray(items) || items.length === 0) {
+      const err = new Error('La compra debe incluir al menos una partida.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const normalizedDate = fecha_compra
+      ? `${String(fecha_compra).split('T')[0]} 12:00:00`
+      : new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+    const normalizedItems = items.map((item) => {
+      const prodId = Number(item.id_producto);
+      const qty = Number(item.cantidad_compra);
+      const cost = Number(item.costo);
+      const expDate = item.f_caducidad
+        ? `${String(item.f_caducidad).split('T')[0]} 23:59:59`
+        : null;
+
+      if (!Number.isInteger(prodId) || prodId <= 0) {
+        const err = new Error('Producto inválido en el detalle de compra.');
+        err.statusCode = 400;
+        throw err;
+      }
+      if (!Number.isInteger(qty) || qty <= 0) {
+        const err = new Error(
+          `La cantidad para el producto ${prodId} debe ser mayor a 0.`,
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+      if (Number.isNaN(cost) || cost <= 0) {
+        const err = new Error(
+          `El costo unitario para el producto ${prodId} debe ser mayor a 0.`,
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+      if (!expDate) {
+        const err = new Error(
+          `Se requiere la fecha de caducidad para el producto ${prodId}.`,
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+
+      return {
+        id_producto: prodId,
+        cantidad_compra: qty,
+        costo: cost,
+        f_caducidad: expDate,
+      };
+    });
+
+    return tiendaModel.createCompraTransaction({
+      id_proveedor: provId,
+      id_empleado: empId,
+      fecha_compra: normalizedDate,
+      items: normalizedItems,
+    });
+  },
 };

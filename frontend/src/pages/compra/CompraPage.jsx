@@ -1,34 +1,62 @@
 import { useState } from 'react';
-import Modal from '../../components/common/Modal';
+import PurchaseTicketModal from '../../components/common/PurchaseTicketModal';
 import PurchaseHeaderForm from '../../components/compra/PurchaseHeaderForm';
 import PurchaseItemsTable from '../../components/compra/PurchaseItemsTable';
 import PurchaseSummary from '../../components/compra/PurchaseSummary';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import { usePurchaseOrder } from '../../hooks/usePurchaseOrder';
-import { getSessionEmployee } from '../../services/api';
-import { formatCurrency } from '../../utils/formatters';
+import { getSessionEmployee, tiendaApi } from '../../services/api';
 
 /**
- * Pantalla de Registro de Compras a Proveedores (/compra) conectada a MySQL (solo lectura).
+ * Pantalla de Registro de Compras a Proveedores (/compra) conectada a MySQL.
  */
 export default function CompraPage() {
   const order = usePurchaseOrder();
-  const [readOnlyModal, setReadOnlyModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [issuedTicket, setIssuedTicket] = useState(null);
 
   const sessionEmp = getSessionEmployee();
-  const employeeName = sessionEmp?.nombre_empleado || 'Juan Pérez';
+  const employee = sessionEmp || {
+    id_empleado: 2,
+    nombre_empleado: 'Juan Pérez',
+    puesto: 'Almacen',
+  };
   const employeeRole =
-    sessionEmp?.puesto === 'Almacen'
-      ? 'Encargado de Almacén'
-      : sessionEmp?.puesto || 'Encargado de Almacén';
-  const employeeLabel = sessionEmp
-    ? `${sessionEmp.nombre_empleado} (ID: ${sessionEmp.id_empleado})`
-    : 'Juan Pérez (ID: 2)';
+    employee.puesto === 'Almacen' ? 'Encargado de Almacén' : employee.puesto;
+  const employeeLabel = `${employee.nombre_empleado} (ID: ${employee.id_empleado})`;
+
+  const handleRegisterPurchase = async () => {
+    if (submitting || order.items.length === 0) return;
+    setSubmitError('');
+    setSubmitting(true);
+
+    try {
+      const created = await tiendaApi.createCompra({
+        id_proveedor: order.providerId,
+        id_empleado: employee.id_empleado,
+        fecha_compra: order.purchaseDate,
+        items: order.items.map((row) => ({
+          id_producto: row.id_producto,
+          cantidad_compra: row.cantidad_compra,
+          costo: row.costo,
+          f_caducidad: row.f_caducidad,
+        })),
+      });
+
+      order.resetOrder();
+      setIssuedTicket(created);
+    } catch (err) {
+      setSubmitError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <DashboardLayout
       variant="warehouse"
-      employeeName={employeeName}
+      employeeName={employee.nombre_empleado}
       employeeRole={employeeRole}
     >
       <div className="py-space-lg flex flex-col gap-space-lg w-full max-w-7xl mx-auto">
@@ -38,11 +66,11 @@ export default function CompraPage() {
               <h1 className="font-headline-lg text-headline-lg text-on-surface">
                 Nueva Orden de Compra
               </h1>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md">
                 <span className="material-symbols-outlined text-[15px]">
                   database
                 </span>
-                Solo lectura BD
+                Conectado a MySQL
               </span>
             </div>
             <p className="font-body-md text-body-md text-on-surface-variant">
@@ -51,10 +79,10 @@ export default function CompraPage() {
           </div>
         </div>
 
-        {order.error && (
+        {(order.error || submitError) && (
           <div className="p-space-md rounded-xl bg-error-container text-on-error-container font-body-md flex items-center gap-2">
             <span className="material-symbols-outlined text-[20px]">error</span>
-            <span>Error al cargar datos de MySQL: {order.error}</span>
+            <span>{submitError || order.error}</span>
           </div>
         )}
 
@@ -81,6 +109,7 @@ export default function CompraPage() {
               onProductChange={order.updateItemProduct}
               onQtyChange={order.updateItemQty}
               onCostChange={order.updateItemCost}
+              onExpirationChange={order.updateItemExpiration}
               onAddRow={order.addRow}
               onRemoveRow={order.removeRow}
             />
@@ -90,37 +119,16 @@ export default function CompraPage() {
               onNotesChange={order.setNotes}
               summary={order.summary}
               onCancel={order.resetOrder}
-              onRegister={() => setReadOnlyModal(true)}
+              onRegister={handleRegisterPurchase}
             />
           </>
         )}
       </div>
 
-      <Modal
-        isOpen={readOnlyModal}
-        onClose={() => setReadOnlyModal(false)}
-        title="Modo Solo Lectura"
-        icon="info"
-      >
-        <div className="flex flex-col gap-space-md">
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Por el momento el sistema está en modo <strong>solo lectura</strong>. Total calculado:{' '}
-            <strong className="text-primary">
-              {formatCurrency(order.summary.total)} MXN
-            </strong>{' '}
-            ({order.summary.totalUnits} unidades). La inserción en <code>compra</code>, <code>d_compra</code> e <code>inventario</code> se habilitará en la siguiente fase.
-          </p>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setReadOnlyModal(false)}
-              className="px-space-md py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors cursor-pointer"
-            >
-              Entendido
-            </button>
-          </div>
-        </div>
-      </Modal>
+      <PurchaseTicketModal
+        purchase={issuedTicket}
+        onClose={() => setIssuedTicket(null)}
+      />
     </DashboardLayout>
   );
 }
