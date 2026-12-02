@@ -5,11 +5,12 @@ import { getDaysUntil } from '../utils/formatters';
 const PAGE_SIZE = 5;
 
 /**
- * Custom Hook que consulta el inventario real desde MySQL (GET /api/inventario)
- * en modo solo lectura.
+ * Custom Hook que consulta el inventario real desde MySQL (GET /api/inventario?estado=...)
+ * aplicando los filtros SQL de stock < 10 y próximos a caducar en 7 días.
  */
 export function useInventory() {
   const [items, setItems] = useState([]);
+  const [allItemsForKpi, setAllItemsForKpi] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -21,10 +22,16 @@ export function useInventory() {
 
   useEffect(() => {
     let active = true;
-    tiendaApi
-      .getInventario()
-      .then((data) => {
-        if (active) setItems(data);
+    const fetchAll =
+      statusFilter === 'all'
+        ? Promise.resolve(null)
+        : tiendaApi.getInventario('all');
+
+    Promise.all([tiendaApi.getInventario(statusFilter), fetchAll])
+      .then(([filteredData, allData]) => {
+        if (!active) return;
+        setItems(filteredData);
+        setAllItemsForKpi(allData || filteredData);
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -32,18 +39,20 @@ export function useInventory() {
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, [statusFilter, reloadTick]);
 
   const kpis = useMemo(() => {
-    const criticalCount = items.filter((item) => item.stock < 10).length;
-    const expiringCount = items.filter(
-      (item) => getDaysUntil(item.f_caducidad) <= 7,
-    ).length;
+    const criticalCount = allItemsForKpi.filter((item) => item.stock < 10).length;
+    const expiringCount = allItemsForKpi.filter((item) => {
+      const days = getDaysUntil(item.f_caducidad);
+      return days >= 0 && days <= 7;
+    }).length;
     return { criticalCount, expiringCount };
-  }, [items]);
+  }, [allItemsForKpi]);
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -57,19 +66,9 @@ export function useInventory() {
       const matchesCategory =
         categoryFilter === 'all' || item.categoria === categoryFilter;
 
-      const daysLeft = getDaysUntil(item.f_caducidad);
-      let matchesStatus = true;
-      if (statusFilter === 'critical') {
-        matchesStatus = item.stock < 10;
-      } else if (statusFilter === 'optimal') {
-        matchesStatus = item.stock >= 10;
-      } else if (statusFilter === 'expiring') {
-        matchesStatus = daysLeft <= 7;
-      }
-
-      return matchesQuery && matchesCategory && matchesStatus;
+      return matchesQuery && matchesCategory;
     });
-  }, [items, searchQuery, categoryFilter, statusFilter]);
+  }, [items, searchQuery, categoryFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -90,6 +89,8 @@ export function useInventory() {
   }, []);
 
   const handleStatusChange = useCallback((val) => {
+    setLoading(true);
+    setError(null);
     setStatusFilter(val);
     setCurrentPage(1);
   }, []);

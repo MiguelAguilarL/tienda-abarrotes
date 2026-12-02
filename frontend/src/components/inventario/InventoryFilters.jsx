@@ -57,9 +57,9 @@ export default function InventoryFilters({
             className="appearance-none bg-surface-container-low text-on-surface font-label-lg text-label-lg font-medium pl-3.5 pr-8 py-2.5 rounded-xl focus:outline-none cursor-pointer"
           >
             <option value="all">Estado: Todos</option>
-            <option value="critical">Stock Crítico (&lt;10)</option>
-            <option value="optimal">Stock Óptimo (10+)</option>
-            <option value="expiring">Próximos a Vencer</option>
+            <option value="critical">Stock Crítico (&lt; 10 uds)</option>
+            <option value="expiring">Próximos a Caducar (≤ 7 días)</option>
+            <option value="optimal">Stock Óptimo (10+ uds)</option>
           </select>
           <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none text-[18px]">
             tune

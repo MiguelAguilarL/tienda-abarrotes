@@ -4,6 +4,24 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 
 ---
 
+## [Consultas SQL en Reportes y Filtros de Inventario] - 2026-11-17
+
+### Cambios Realizados
+- **Corrección e Implementación de `references/bd/consultas.sql` en Backend (`backend/`)**:
+  - Se corrigieron los nombres de tablas a singular (`empleado`, `venta`, `compra`, `proveedor`) y el `JOIN` faltante (`ON p.id_producto = i.id_producto`) en la consulta de caducidades.
+  - `GET /api/inventario?estado=critical|expiring|optimal`: Filtros SQL directos para `stock < 10`, próximos a caducar en 7 días (`CURDATE()` a `+8 DAY`) y `stock >= 10`.
+  - `GET /api/reportes/resumen`: Consultas 1, 2, 4, 6, 7, 8 y 9 de `consultas.sql` (cliente con más compras, empleado líder del mes, promedio mensual por producto, gasto del mes, total por proveedor, total histórico y promedio por compra).
+  - `GET /api/reportes/compras-proveedor`: Consulta 5 parametrizada por `id_proveedor`, `mes` y `anio`.
+- **Frontend (`frontend/`)**:
+  - `useInventory.js`, `InventoryFilters.jsx` y `services/api.js`: Conexión del filtro de estado de inventario al endpoint SQL con `?estado=...`.
+  - `ReportesEstadisticasTab.jsx` y `ReportesPage.jsx`: Nueva pestaña **Estadísticas** en `/reportes` mostrando todas las métricas, tablas comparativas y filtro interactivo de compras por proveedor y mes.
+
+### Verificación
+- Backend vs MySQL: `critical=4`, `expiring=2`, `topCliente=Público en General`, `topEmp=Carlos López`, `provCount=4`, `provNov=5`.
+- Frontend: `pnpm run lint` (0 errores) y `pnpm run build` (53 módulos compilados en `375ms`).
+
+---
+
 ## [Compras Funcionales + Reporte de Compras + FIFO en Inventario] - 2026-11-17
 
 ### Cambios Realizados

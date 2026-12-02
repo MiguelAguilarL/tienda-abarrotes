@@ -27,7 +27,12 @@ export const tiendaApi = {
   getClientes: () => apiRequest('/clientes'),
   getProveedores: () => apiRequest('/proveedores'),
   getProductos: () => apiRequest('/productos'),
-  getInventario: () => apiRequest('/inventario'),
+  getInventario: (estado = 'all') =>
+    apiRequest(
+      estado && estado !== 'all'
+        ? `/inventario?estado=${encodeURIComponent(estado)}`
+        : '/inventario',
+    ),
   getVentas: () => apiRequest('/ventas'),
   getVentaById: (id) => apiRequest(`/ventas/${id}`),
   createVenta: (body) =>
@@ -42,6 +47,11 @@ export const tiendaApi = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  getReportesResumen: () => apiRequest('/reportes/resumen'),
+  getComprasPorProveedor: ({ id_proveedor, mes, anio }) =>
+    apiRequest(
+      `/reportes/compras-proveedor?id_proveedor=${encodeURIComponent(id_proveedor)}&mes=${encodeURIComponent(mes)}&anio=${encodeURIComponent(anio)}`,
+    ),
 };
 
 export function getSessionEmployee() {

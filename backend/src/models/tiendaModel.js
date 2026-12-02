@@ -46,7 +46,21 @@ export const tiendaModel = {
     return rows;
   },
 
-  async getInventario() {
+  async getInventario(estado = 'all') {
+    const conditions = [];
+    if (estado === 'critical') {
+      conditions.push('i.stock < 10');
+    } else if (estado === 'optimal') {
+      conditions.push('i.stock >= 10');
+    } else if (estado === 'expiring') {
+      conditions.push(
+        'i.f_caducidad >= CURDATE() AND i.f_caducidad < DATE_ADD(CURDATE(), INTERVAL 8 DAY)',
+      );
+    }
+
+    const whereClause =
+      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
     const [rows] = await pool.query(`
       SELECT
         i.id_inventario,
@@ -59,6 +73,7 @@ export const tiendaModel = {
         i.stock
       FROM inventario i
       INNER JOIN producto p ON i.id_producto = p.id_producto
+      ${whereClause}
       ORDER BY i.id_inventario ASC
     `);
     return rows;
@@ -480,5 +495,146 @@ export const tiendaModel = {
     } finally {
       connection.release();
     }
+  },
+
+  async getResumenReportes() {
+    // Consulta 1: Cliente que realizó más compras (ventas)
+    const [topClienteRows] = await pool.query(`
+      SELECT
+        c.id_cliente,
+        c.nombre_cliente AS nombre,
+        c.correo,
+        COUNT(*) AS total_compras
+      FROM cliente c
+      INNER JOIN venta v ON c.id_cliente = v.id_cliente
+      GROUP BY c.id_cliente, c.nombre_cliente, c.correo
+      ORDER BY total_compras DESC
+      LIMIT 1
+    `);
+
+    // Consulta 2: Empleado con mayor número de ventas mensuales
+    const [topEmpleadoRows] = await pool.query(`
+      SELECT
+        e.id_empleado,
+        e.nombre_empleado AS nombre,
+        e.puesto,
+        COUNT(*) AS total_ventas
+      FROM empleado e
+      INNER JOIN venta v ON e.id_empleado = v.id_empleado
+      WHERE MONTH(v.fecha_venta) = MONTH(CURRENT_DATE())
+        AND YEAR(v.fecha_venta) = YEAR(CURRENT_DATE())
+      GROUP BY e.id_empleado, e.nombre_empleado, e.puesto
+      ORDER BY total_ventas DESC
+      LIMIT 1
+    `);
+
+    // Consulta 4: Promedio mensual de unidades vendidas por venta de cada producto
+    const [promedioProductosRows] = await pool.query(`
+      SELECT
+        p.id_producto,
+        p.nombre_producto,
+        DATE_FORMAT(v.fecha_venta, '%Y-%m') AS mes,
+        SUM(dv.cantidad_venta) AS total_unidades_vendidas,
+        AVG(dv.cantidad_venta) AS promedio_unidades_vendidas
+      FROM d_venta dv
+      INNER JOIN venta v ON dv.id_venta = v.id_venta
+      INNER JOIN producto p ON dv.id_producto = p.id_producto
+      WHERE MONTH(v.fecha_venta) = MONTH(CURRENT_DATE())
+        AND YEAR(v.fecha_venta) = YEAR(CURRENT_DATE())
+      GROUP BY p.id_producto, p.nombre_producto, DATE_FORMAT(v.fecha_venta, '%Y-%m')
+      ORDER BY mes DESC, promedio_unidades_vendidas DESC
+    `);
+
+    // Consulta 6: Monto gastado en compras de este mes
+    const [gastoMesRows] = await pool.query(`
+      SELECT
+        DATE_FORMAT(c.fecha_compra, '%m/%Y') AS mes_anio,
+        SUM(dc.cantidad_compra * dc.costo) AS total_gastado
+      FROM compra c
+      INNER JOIN d_compra dc ON c.id_compra = dc.id_compra
+      WHERE MONTH(c.fecha_compra) = MONTH(CURRENT_DATE())
+        AND YEAR(c.fecha_compra) = YEAR(CURRENT_DATE())
+      GROUP BY DATE_FORMAT(c.fecha_compra, '%m/%Y')
+    `);
+
+    // Consulta 7: Total gastado por cada proveedor
+    const [gastoPorProveedorRows] = await pool.query(`
+      SELECT nombre_proveedor, SUM(subtotal) AS total_gastado
+      FROM (
+        SELECT
+          c.id_proveedor,
+          c.id_compra,
+          pr.nombre_proveedor,
+          (dc.cantidad_compra * dc.costo) AS subtotal
+        FROM compra c
+        INNER JOIN d_compra dc ON c.id_compra = dc.id_compra
+        INNER JOIN proveedor pr ON c.id_proveedor = pr.id_proveedor
+      ) AS subconsulta
+      GROUP BY nombre_proveedor
+      ORDER BY total_gastado DESC
+    `);
+
+    // Consulta 8: Total gastado histórico en compras
+    const [gastoTotalRows] = await pool.query(`
+      SELECT SUM(subtotal) AS total_historico
+      FROM (
+        SELECT
+          c.id_compra,
+          (dc.cantidad_compra * dc.costo) AS subtotal
+        FROM compra c
+        INNER JOIN d_compra dc ON c.id_compra = dc.id_compra
+      ) AS subconsulta
+    `);
+
+    // Consulta 9: Promedio de gasto por compra
+    const [promedioCompraRows] = await pool.query(`
+      SELECT AVG(total_compra) AS promedio_gasto_compra
+      FROM (
+        SELECT
+          c.id_compra,
+          pr.nombre_proveedor,
+          SUM(dc.cantidad_compra * dc.costo) AS total_compra
+        FROM compra c
+        INNER JOIN d_compra dc ON c.id_compra = dc.id_compra
+        INNER JOIN proveedor pr ON c.id_proveedor = pr.id_proveedor
+        GROUP BY c.id_compra, pr.nombre_proveedor
+      ) AS subconsulta
+    `);
+
+    return {
+      topCliente: topClienteRows[0] || null,
+      topEmpleadoMes: topEmpleadoRows[0] || null,
+      promedioMensualProductos: promedioProductosRows,
+      gastoMesActual: gastoMesRows[0] || null,
+      gastoPorProveedor: gastoPorProveedorRows,
+      gastoTotalHistorico: Number(gastoTotalRows[0]?.total_historico || 0),
+      promedioGastoCompra: Number(promedioCompraRows[0]?.promedio_gasto_compra || 0),
+    };
+  },
+
+  async getComprasPorProveedorMes({ id_proveedor, mes, anio }) {
+    // Consulta 5: Compras realizadas en un mes a un proveedor en específico
+    const [rows] = await pool.query(
+      `
+      SELECT
+        c.id_compra,
+        pr.nombre_proveedor,
+        DATE_FORMAT(c.fecha_compra, '%d/%m/%Y %H:%i') AS fecha,
+        p.nombre_producto,
+        dc.cantidad_compra,
+        dc.costo,
+        (dc.cantidad_compra * dc.costo) AS subtotal
+      FROM compra c
+      INNER JOIN d_compra dc ON c.id_compra = dc.id_compra
+      INNER JOIN proveedor pr ON c.id_proveedor = pr.id_proveedor
+      INNER JOIN producto p ON dc.id_producto = p.id_producto
+      WHERE pr.id_proveedor = ?
+        AND MONTH(c.fecha_compra) = ?
+        AND YEAR(c.fecha_compra) = ?
+      ORDER BY c.fecha_compra DESC, c.id_compra DESC
+      `,
+      [id_proveedor, mes, anio],
+    );
+    return rows;
   },
 };

@@ -51,7 +51,7 @@ export const tiendaController = {
 
   async getInventario(req, res, next) {
     try {
-      const data = await tiendaService.listarInventario();
+      const data = await tiendaService.listarInventario(req.query.estado);
       res.status(200).json({ success: true, data });
     } catch (error) {
       next(error);
@@ -107,6 +107,24 @@ export const tiendaController = {
     try {
       const data = await tiendaService.registrarCompra(req.body);
       res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async getReportesResumen(req, res, next) {
+    try {
+      const data = await tiendaService.obtenerResumenReportes();
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async getComprasPorProveedor(req, res, next) {
+    try {
+      const data = await tiendaService.listarComprasPorProveedorMes(req.query);
+      res.status(200).json({ success: true, data });
     } catch (error) {
       next(error);
     }
