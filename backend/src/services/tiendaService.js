@@ -1,4 +1,20 @@
+import { cortesArqueoStore } from '../db/cortesArqueoStore.js';
 import { tiendaModel } from '../models/tiendaModel.js';
+
+function formatMysqlDateTime(input) {
+  const date = input ? new Date(input) : new Date();
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function resolveDifferenceStatus(diff) {
+  if (diff > 0) return 'Sobrante';
+  if (diff < 0) return 'Faltante';
+  return 'Cuadrado';
+}
 
 /**
  * Capa de servicio: validación de reglas de negocio y normalización de datos.
@@ -314,5 +330,190 @@ export const tiendaService = {
       costo: Number(row.costo),
       subtotal: Number(row.subtotal),
     }));
+  },
+
+  async listarCortesCaja() {
+    const [rows, arqueos] = await Promise.all([
+      tiendaModel.getCortesCaja(),
+      cortesArqueoStore.readAll(),
+    ]);
+
+    return rows.map((row) => {
+      const montoInicial = Number(row.monto_inicial);
+      const totalEfectivo = Number(row.total_efectivo);
+      const totalTarjeta = Number(row.total_tarjeta);
+      const totalVentas = Number(row.total_ventas);
+      const arqueo = arqueos[String(row.id_corte_caja)] || null;
+
+      const retirosEfectivo = arqueo ? Number(arqueo.retiros_efectivo) : 0;
+      const efectivoEsperado = Number(
+        (montoInicial + totalEfectivo - retirosEfectivo).toFixed(2),
+      );
+      const conteoFisico =
+        arqueo && arqueo.conteo_fisico !== undefined
+          ? Number(arqueo.conteo_fisico)
+          : null;
+      const diferencia =
+        conteoFisico !== null
+          ? Number((conteoFisico - efectivoEsperado).toFixed(2))
+          : null;
+
+      return {
+        id_corte_caja: row.id_corte_caja,
+        id_empleado: row.id_empleado,
+        nombre_empleado: row.nombre_empleado,
+        monto_inicial: montoInicial,
+        f_inicio: row.f_inicio,
+        f_fin: row.f_fin,
+        num_ventas: Number(row.num_ventas),
+        total_efectivo: totalEfectivo,
+        total_tarjeta: totalTarjeta,
+        total_ventas: totalVentas,
+        retiros_efectivo: retirosEfectivo,
+        efectivo_esperado: efectivoEsperado,
+        conteo_fisico: conteoFisico,
+        diferencia,
+        estado_diferencia:
+          diferencia !== null ? resolveDifferenceStatus(diferencia) : 'Sin arqueo',
+        observaciones: arqueo?.observaciones || '',
+      };
+    });
+  },
+
+  async previsualizarCorteCaja({ id_empleado, f_inicio, monto_inicial }) {
+    const empId = Number(id_empleado);
+    const fondoInicial = Number(monto_inicial ?? 0);
+
+    if (!Number.isInteger(empId) || empId <= 0) {
+      const err = new Error('Se requiere un id_empleado válido.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (!Number.isFinite(fondoInicial) || fondoInicial < 0 || fondoInicial > 2000) {
+      const err = new Error('El fondo inicial debe estar entre $0.00 y $2,000.00 MXN.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const startFormatted = formatMysqlDateTime(f_inicio);
+    if (!startFormatted) {
+      const err = new Error('La fecha de inicio de turno no es válida.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const endFormatted = formatMysqlDateTime(new Date());
+    const period = await tiendaModel.getResumenVentasPeriodo({
+      id_empleado: empId,
+      f_inicio: startFormatted,
+      f_fin: endFormatted,
+    });
+
+    return {
+      id_empleado: period.empleado.id_empleado,
+      nombre_empleado: period.empleado.nombre_empleado,
+      monto_inicial: Number(fondoInicial.toFixed(2)),
+      f_inicio: startFormatted,
+      f_fin: endFormatted,
+      num_ventas: period.num_ventas,
+      total_efectivo: period.total_efectivo,
+      total_tarjeta: period.total_tarjeta,
+      total_ventas: period.total_ventas,
+    };
+  },
+
+  async registrarCorteCaja(payload) {
+    const {
+      id_empleado,
+      monto_inicial,
+      f_inicio,
+      f_fin,
+      retiros_efectivo = 0,
+      conteo_fisico,
+      observaciones = '',
+    } = payload || {};
+
+    const empId = Number(id_empleado);
+    const fondoInicial = Number(monto_inicial);
+    const retiros = Number(retiros_efectivo);
+    const conteo =
+      conteo_fisico === '' || conteo_fisico === null || conteo_fisico === undefined
+        ? NaN
+        : Number(conteo_fisico);
+
+    if (!Number.isInteger(empId) || empId <= 0) {
+      const err = new Error('Se requiere un id_empleado válido.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (!Number.isFinite(fondoInicial) || fondoInicial < 0 || fondoInicial > 2000) {
+      const err = new Error('El fondo inicial debe estar entre $0.00 y $2,000.00 MXN.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (!Number.isFinite(retiros) || retiros < 0) {
+      const err = new Error('Los retiros de efectivo deben ser mayores o iguales a 0.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (!Number.isFinite(conteo) || conteo < 0) {
+      const err = new Error('Debes ingresar el conteo físico de efectivo (>= 0) para cerrar la caja.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const startFormatted = formatMysqlDateTime(f_inicio);
+    const endFormatted = formatMysqlDateTime(f_fin || new Date());
+    if (!startFormatted || !endFormatted) {
+      const err = new Error('Las fechas de inicio y fin del corte no son válidas.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (new Date(startFormatted.replace(' ', 'T')) > new Date(endFormatted.replace(' ', 'T'))) {
+      const err = new Error('La fecha de cierre no puede ser anterior a la apertura de turno.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const created = await tiendaModel.createCorteCaja({
+      id_empleado: empId,
+      monto_inicial: Number(fondoInicial.toFixed(2)),
+      f_inicio: startFormatted,
+      f_fin: endFormatted,
+    });
+
+    const totalEfectivo = Number(created.total_efectivo);
+    const totalTarjeta = Number(created.total_tarjeta);
+    const totalVentas = Number(created.total_ventas);
+    const efectivoEsperado = Number(
+      (fondoInicial + totalEfectivo - retiros).toFixed(2),
+    );
+    const diferencia = Number((conteo - efectivoEsperado).toFixed(2));
+    const estadoDiferencia = resolveDifferenceStatus(diferencia);
+
+    const arqueoRecord = {
+      retiros_efectivo: Number(retiros.toFixed(2)),
+      conteo_fisico: Number(conteo.toFixed(2)),
+      efectivo_esperado: efectivoEsperado,
+      diferencia,
+      estado_diferencia: estadoDiferencia,
+      observaciones: String(observaciones || '').trim(),
+    };
+
+    await cortesArqueoStore.saveByCorteId(created.id_corte_caja, arqueoRecord);
+
+    return {
+      id_corte_caja: created.id_corte_caja,
+      id_empleado: created.id_empleado,
+      nombre_empleado: created.nombre_empleado,
+      monto_inicial: Number(created.monto_inicial),
+      f_inicio: created.f_inicio,
+      f_fin: created.f_fin,
+      num_ventas: Number(created.num_ventas),
+      total_efectivo: totalEfectivo,
+      total_tarjeta: totalTarjeta,
+      total_ventas: totalVentas,
+      ...arqueoRecord,
+    };
   },
 };

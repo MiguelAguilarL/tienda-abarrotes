@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import CashCutTicketModal from '../../components/common/CashCutTicketModal';
 import PurchaseTicketModal from '../../components/common/PurchaseTicketModal';
 import SaleTicketModal from '../../components/common/SaleTicketModal';
 import DashboardLayout from '../../components/layout/DashboardLayout';
@@ -25,30 +26,41 @@ export default function ReportesPage() {
   ); // Vendedor: 'ventas' | 'estadisticas' — Almacén: 'compras' | 'estadisticas'
   const [sales, setSales] = useState([]);
   const [purchases, setPurchases] = useState([]);
+  const [cashCuts, setCashCuts] = useState([]);
   const [resumen, setResumen] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const [selectedSaleTicket, setSelectedSaleTicket] = useState(null);
   const [selectedPurchaseTicket, setSelectedPurchaseTicket] = useState(null);
+  const [selectedCashCut, setSelectedCashCut] = useState(null);
   const [loadingTicket, setLoadingTicket] = useState(false);
 
   const fetchReportData = useCallback(() => {
-    const primaryRequest = isAlmacen
-      ? tiendaApi.getCompras()
-      : tiendaApi.getVentas();
-    return Promise.all([primaryRequest, tiendaApi.getReportesResumen()]);
+    if (isAlmacen) {
+      return Promise.all([
+        tiendaApi.getCompras(),
+        tiendaApi.getReportesResumen(),
+        Promise.resolve([]),
+      ]);
+    }
+    return Promise.all([
+      tiendaApi.getVentas(),
+      tiendaApi.getReportesResumen(),
+      tiendaApi.getCortesCaja(),
+    ]);
   }, [isAlmacen]);
 
   const loadAll = () => {
     setLoading(true);
     setError(null);
     fetchReportData()
-      .then(([recordsData, resumenData]) => {
+      .then(([recordsData, resumenData, cortesData]) => {
         if (isAlmacen) {
           setPurchases(recordsData);
         } else {
           setSales(recordsData);
+          setCashCuts(cortesData);
         }
         setResumen(resumenData);
       })
@@ -59,12 +71,13 @@ export default function ReportesPage() {
   useEffect(() => {
     let active = true;
     fetchReportData()
-      .then(([recordsData, resumenData]) => {
+      .then(([recordsData, resumenData, cortesData]) => {
         if (!active) return;
         if (isAlmacen) {
           setPurchases(recordsData);
         } else {
           setSales(recordsData);
+          setCashCuts(cortesData);
         }
         setResumen(resumenData);
       })
@@ -121,25 +134,31 @@ export default function ReportesPage() {
       ? isAlmacen
         ? 'Estadísticas de Compras'
         : 'Estadísticas de Ventas'
-      : isAlmacen
-        ? 'Historial de Compras'
-        : 'Historial de Ventas';
+      : activeTab === 'cortes'
+        ? 'Cortes de Caja'
+        : isAlmacen
+          ? 'Historial de Compras'
+          : 'Historial de Ventas';
 
   const currentTitle =
     activeTab === 'estadisticas'
       ? isAlmacen
         ? 'Estadísticas de Almacén y Compras'
         : 'Estadísticas de Ventas'
-      : isAlmacen
-        ? 'Compras Realizadas'
-        : 'Ventas Realizadas';
+      : activeTab === 'cortes'
+        ? 'Historial de Cortes de Caja'
+        : isAlmacen
+          ? 'Compras Realizadas'
+          : 'Ventas Realizadas';
 
   const currentSubtitle =
     activeTab === 'estadisticas'
       ? isAlmacen
         ? 'Indicadores clave de compras, inversión y desempeño por proveedor.'
         : 'Indicadores clave de clientes, vendedores y productos vendidos.'
-      : 'Haz clic en cualquier registro de la tabla para visualizar su ticket detallado.';
+      : activeTab === 'cortes'
+        ? 'Resumen de cierres de caja: Fondo Inicial + Ventas en Efectivo - Retiros vs Conteo Físico.'
+        : 'Haz clic en cualquier registro de la tabla para visualizar su ticket detallado.';
 
   return (
     <DashboardLayout
@@ -170,20 +189,33 @@ export default function ReportesPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-space-sm self-start md:self-auto">
-            <div className="bg-surface-container-lowest p-1 rounded-xl shadow-sm flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-space-sm w-full md:w-auto">
+            <div className="bg-surface-container-lowest p-1 rounded-xl shadow-sm flex items-center gap-1 flex-1 sm:flex-initial justify-center">
               {!isAlmacen ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('ventas')}
-                  className={`px-space-md py-2 rounded-lg font-label-lg text-label-lg transition-all cursor-pointer ${
-                    activeTab === 'ventas'
-                      ? 'bg-primary-container text-on-primary shadow-sm'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  Ventas ({sales.length})
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('ventas')}
+                    className={`px-space-md py-2 rounded-lg font-label-lg text-label-lg transition-all cursor-pointer ${
+                      activeTab === 'ventas'
+                        ? 'bg-primary-container text-on-primary shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    Ventas ({sales.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('cortes')}
+                    className={`px-space-md py-2 rounded-lg font-label-lg text-label-lg transition-all cursor-pointer ${
+                      activeTab === 'cortes'
+                        ? 'bg-primary-container text-on-primary shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    Cortes ({cashCuts.length})
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"
@@ -236,6 +268,121 @@ export default function ReportesPage() {
             loadingResumen={loading}
             role={isAlmacen ? 'Almacen' : 'Vendedor'}
           />
+        ) : activeTab === 'cortes' && !isAlmacen ? (
+          <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-surface-container-low text-outline font-label-sm text-label-sm uppercase tracking-wider select-none">
+                    <th className="py-3.5 px-space-md font-semibold">Folio</th>
+                    <th className="py-3.5 px-space-md font-semibold">Cajero</th>
+                    <th className="py-3.5 px-space-md font-semibold">Periodo</th>
+                    <th className="py-3.5 px-space-md font-semibold text-right">
+                      Fondo Inicial
+                    </th>
+                    <th className="py-3.5 px-space-md font-semibold text-right">
+                      Ventas Efectivo
+                    </th>
+                    <th className="py-3.5 px-space-md font-semibold text-right">
+                      Retiros
+                    </th>
+                    <th className="py-3.5 px-space-md font-semibold text-right">
+                      Esperado
+                    </th>
+                    <th className="py-3.5 px-space-md font-semibold text-right">
+                      Conteo Físico
+                    </th>
+                    <th className="py-3.5 px-space-md font-semibold text-center">
+                      Diferencia
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-container text-on-surface font-body-md text-body-md">
+                  {loading ? (
+                    <tr>
+                      <td
+                        colSpan={9}
+                        className="py-10 px-space-md text-center text-on-surface-variant"
+                      >
+                        Cargando historial de cortes de caja desde MySQL...
+                      </td>
+                    </tr>
+                  ) : cashCuts.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={9}
+                        className="py-10 px-space-md text-center text-on-surface-variant"
+                      >
+                        No hay cortes de caja registrados todavía.
+                      </td>
+                    </tr>
+                  ) : (
+                    cashCuts.map((corte) => {
+                      const hasArqueo =
+                        corte.conteo_fisico !== null &&
+                        corte.conteo_fisico !== undefined;
+                      const diff = Number(corte.diferencia || 0);
+                      const diffClass = !hasArqueo
+                        ? 'bg-surface-container-high text-on-surface-variant'
+                        : diff > 0
+                          ? 'bg-primary-fixed text-on-primary-fixed'
+                          : diff < 0
+                            ? 'bg-error-container text-on-error-container'
+                            : 'bg-secondary-fixed text-on-secondary-fixed';
+
+                      return (
+                        <tr
+                          key={corte.id_corte_caja}
+                          onClick={() => setSelectedCashCut(corte)}
+                          className="hover:bg-primary-fixed/25 transition-colors cursor-pointer"
+                          title="Clic para ver el resumen completo del corte"
+                        >
+                          <td className="py-3.5 px-space-md font-code-num font-bold text-primary">
+                            #{corte.id_corte_caja}
+                          </td>
+                          <td className="py-3.5 px-space-md font-semibold">
+                            {corte.nombre_empleado}
+                          </td>
+                          <td className="py-3.5 px-space-md font-code-num text-body-sm text-on-surface-variant">
+                            <div>{formatDateTime(corte.f_inicio)}</div>
+                            <div className="text-outline">
+                              {formatDateTime(corte.f_fin)}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-space-md text-right font-code-num">
+                            {formatCurrency(corte.monto_inicial)}
+                          </td>
+                          <td className="py-3.5 px-space-md text-right font-code-num text-secondary font-semibold">
+                            {formatCurrency(corte.total_efectivo)}
+                          </td>
+                          <td className="py-3.5 px-space-md text-right font-code-num text-error">
+                            {formatCurrency(corte.retiros_efectivo)}
+                          </td>
+                          <td className="py-3.5 px-space-md text-right font-code-num font-bold">
+                            {formatCurrency(corte.efectivo_esperado)}
+                          </td>
+                          <td className="py-3.5 px-space-md text-right font-code-num font-bold">
+                            {hasArqueo
+                              ? formatCurrency(corte.conteo_fisico)
+                              : '—'}
+                          </td>
+                          <td className="py-3.5 px-space-md text-center">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-code-num text-label-sm font-bold ${diffClass}`}
+                            >
+                              {hasArqueo
+                                ? `${corte.estado_diferencia} (${diff > 0 ? '+' : ''}${formatCurrency(diff)})`
+                                : 'Sin arqueo'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         ) : !isAlmacen ? (
           <>
             {/* KPIs de Ventas */}
@@ -260,7 +407,7 @@ export default function ReportesPage() {
                 <span className="font-label-md text-label-md text-on-surface-variant block">
                   Métodos de Pago
                 </span>
-                <div className="flex items-center gap-space-sm mt-2">
+                <div className="flex flex-wrap items-center gap-space-sm mt-2">
                   <span className="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold">
                     Efectivo: {salesSummary.cashCount}
                   </span>
@@ -483,10 +630,16 @@ export default function ReportesPage() {
       )}
 
       {!isAlmacen && (
-        <SaleTicketModal
-          sale={selectedSaleTicket}
-          onClose={() => setSelectedSaleTicket(null)}
-        />
+        <>
+          <SaleTicketModal
+            sale={selectedSaleTicket}
+            onClose={() => setSelectedSaleTicket(null)}
+          />
+          <CashCutTicketModal
+            corte={selectedCashCut}
+            onClose={() => setSelectedCashCut(null)}
+          />
+        </>
       )}
 
       {isAlmacen && (

@@ -1,0 +1,10 @@
+{
+  "4": {
+    "retiros_efectivo": 1000,
+    "conteo_fisico": 825.5,
+    "efectivo_esperado": 825.5,
+    "diferencia": 0,
+    "estado_diferencia": "Cuadrado",
+    "observaciones": ""
+  }
+}

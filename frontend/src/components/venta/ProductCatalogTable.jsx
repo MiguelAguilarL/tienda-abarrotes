@@ -9,6 +9,7 @@ export default function ProductCatalogTable({
   products,
   loading,
   error,
+  disabled = false,
   onAddProduct,
 }) {
   const [recentlyAddedId, setRecentlyAddedId] = useState(null);
@@ -111,10 +112,11 @@ export default function ProductCatalogTable({
                     <td className="py-3 px-4 text-center">
                       <button
                         type="button"
-                        disabled={isOutOfStock}
+                        disabled={isOutOfStock || disabled}
+                        title={disabled ? 'Abre un turno de caja para agregar productos' : undefined}
                         onClick={() => handleAdd(prod)}
                         className={`inline-flex items-center justify-center gap-1 w-full py-1.5 px-2.5 font-label-md text-label-md rounded-lg transition-all active:scale-95 shadow-sm ${
-                          isOutOfStock
+                          isOutOfStock || disabled
                             ? 'bg-surface-container-low text-outline cursor-not-allowed opacity-60'
                             : isAdded
                               ? 'bg-secondary text-on-secondary cursor-pointer'
@@ -135,7 +137,7 @@ export default function ProductCatalogTable({
         </table>
       </div>
 
-      <div className="bg-surface-container-low px-space-md py-2.5 flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+      <div className="bg-surface-container-low px-space-md py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-secondary" />
           <span>Datos sincronizados en tiempo real desde MySQL</span>

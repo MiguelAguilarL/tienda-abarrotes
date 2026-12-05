@@ -30,12 +30,12 @@ export default function InventoryFilters({
       </div>
 
       <div className="flex flex-wrap items-center gap-space-xs sm:gap-space-sm">
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <select
             id="filter-category"
             value={categoryFilter}
             onChange={(e) => onCategoryChange(e.target.value)}
-            className="appearance-none bg-surface-container-low text-on-surface font-label-lg text-label-lg font-medium pl-3.5 pr-8 py-2.5 rounded-xl focus:outline-none cursor-pointer"
+            className="w-full sm:w-auto appearance-none bg-surface-container-low text-on-surface font-label-lg text-label-lg font-medium pl-3.5 pr-8 py-2.5 rounded-xl focus:outline-none cursor-pointer"
           >
             <option value="all">Todas las Categorías</option>
             {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -49,12 +49,12 @@ export default function InventoryFilters({
           </span>
         </div>
 
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <select
             id="filter-status"
             value={statusFilter}
             onChange={(e) => onStatusChange(e.target.value)}
-            className="appearance-none bg-surface-container-low text-on-surface font-label-lg text-label-lg font-medium pl-3.5 pr-8 py-2.5 rounded-xl focus:outline-none cursor-pointer"
+            className="w-full sm:w-auto appearance-none bg-surface-container-low text-on-surface font-label-lg text-label-lg font-medium pl-3.5 pr-8 py-2.5 rounded-xl focus:outline-none cursor-pointer"
           >
             <option value="all">Estado: Todos</option>
             <option value="critical">Stock Crítico (&lt; 10 uds)</option>

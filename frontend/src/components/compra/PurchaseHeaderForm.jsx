@@ -12,8 +12,8 @@ export default function PurchaseHeaderForm({
   onInvoiceChange,
 }) {
   return (
-    <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-      <div className="flex items-center justify-between pb-space-xs">
+    <div className="bg-surface-container-lowest rounded-xl p-space-md sm:p-space-lg shadow-sm flex flex-col gap-space-md">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-space-xs">
         <div className="flex items-center gap-space-xs">
           <span className="material-symbols-outlined text-primary text-[20px]">
             receipt_long

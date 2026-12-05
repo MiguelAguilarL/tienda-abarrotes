@@ -17,5 +17,8 @@ router.get('/compras/:id', tiendaController.getCompraById);
 router.post('/compras', tiendaController.createCompra);
 router.get('/reportes/resumen', tiendaController.getReportesResumen);
 router.get('/reportes/compras-proveedor', tiendaController.getComprasPorProveedor);
+router.get('/cortes-caja', tiendaController.getCortesCaja);
+router.get('/cortes-caja/preview', tiendaController.previewCorteCaja);
+router.post('/cortes-caja', tiendaController.createCorteCaja);
 
 export default router;

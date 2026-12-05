@@ -129,4 +129,35 @@ export const tiendaController = {
       next(error);
     }
   },
+
+  async getCortesCaja(req, res, next) {
+    try {
+      const data = await tiendaService.listarCortesCaja();
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async previewCorteCaja(req, res, next) {
+    try {
+      const data = await tiendaService.previsualizarCorteCaja({
+        id_empleado: req.query.id_empleado,
+        f_inicio: req.query.f_inicio,
+        monto_inicial: req.query.monto_inicial,
+      });
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createCorteCaja(req, res, next) {
+    try {
+      const data = await tiendaService.registrarCorteCaja(req.body);
+      res.status(201).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
 };

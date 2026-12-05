@@ -4,6 +4,46 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 
 ---
 
+## [Módulo de Corte de Caja con Arqueo Físico y Diferencia] - 2026-12-05
+
+### Cambios Realizados
+- **Backend (`backend/`) sin modificar MySQL (`references/bd/estructura.sql`)**:
+  - `backend/src/db/cortesArqueoStore.js`: Almacenamiento complementario en `backend/data/cortes_arqueo.json` indexado por `id_corte_caja` para persistir `retiros_efectivo`, `conteo_fisico`, `efectivo_esperado`, `diferencia`, `estado_diferencia` y `observaciones` sin alterar las tablas SQL.
+  - `backend/src/models/tiendaModel.js`, `tiendaService.js`, `tiendaController.js` y `tiendaRoutes.js`:
+    - `GET /api/cortes-caja`: Historial de cortes cruzando `corte_caja`, `empleado`, `venta` y `d_venta` (calcula `total_efectivo`, `total_tarjeta`, `total_ventas` y `num_ventas`) combinado con los datos de arqueo.
+    - `GET /api/cortes-caja/preview`: Resumen en vivo del turno actual antes de cerrar caja.
+    - `POST /api/cortes-caja`: Valida `monto_inicial >= 0`, `retiros_efectivo >= 0` y `conteo_fisico` obligatorio, inserta en `corte_caja`, calcula `efectivo_esperado = monto_inicial + total_efectivo - retiros_efectivo` y `diferencia = conteo_fisico - efectivo_esperado` (`Sobrante`, `Faltante` o `Cuadrado`).
+- **Frontend (`frontend/`)**:
+  - `frontend/src/services/api.js`: Métodos `getCortesCaja()`, `previewCorteCaja()`, `createCorteCaja()` y manejo del turno activo en `localStorage` por empleado.
+  - `frontend/src/components/venta/CashCutModal.jsx`: Modal de apertura de turno (Fondo Inicial) y cierre de caja con cálculo obligatorio en tiempo real, captura de retiros, conteo físico obligatorio y diferencia automática.
+  - `frontend/src/components/common/CashCutTicketModal.jsx`: Ticket/resumen reutilizable de Corte de Caja.
+  - `frontend/src/pages/venta/VentaPage.jsx`: Barra de estado de turno activo, bloqueo obligatorio de ventas (agregar productos y cobro/atajos) si no hay turno abierto, y validación de fondo inicial entre `$0.00` y `$2,000.00 MXN` tanto en frontend (`CashCutModal.jsx`) como en backend (`tiendaService.js`).
+  - `frontend/src/pages/reportes/ReportesPage.jsx`: Nueva pestaña **Cortes** para el rol `Vendedor` con tabla histórica y apertura de `CashCutTicketModal` al hacer clic en cualquier corte.
+
+### Verificación
+- Backend: `node --check` aprobado en todos los archivos modificados.
+- Frontend: `pnpm --dir frontend run lint` (0 errores) y `pnpm --dir frontend run build` (`56` módulos compilados en `534ms`).
+
+---
+
+## [Sidebar Desplegable y Diseño Responsive] - 2026-12-05
+
+### Cambios Realizados
+- **Barra Lateral Desplegable (`frontend/src/components/layout/Sidebar.jsx`, `DashboardLayout.jsx`, `Header.jsx`)**:
+  - Se convirtió la `Sidebar` en un drawer desplegable (`-translate-x-full` / `translate-x-0` con transición suave) en lugar de permanecer fija.
+  - Se agregó un botón hamburguesa (`menu` / `menu_open`) en `Header.jsx` para abrir y cerrar el menú, backdrop semitransparente clicable, botón de cierre (`close`) en la sidebar, cierre automático al seleccionar una ruta y soporte para cerrar con la tecla `Escape`.
+  - Se eliminó el margen fijo `pl-64` en `DashboardLayout.jsx` y `left-64` en `Header.jsx` para aprovechar todo el ancho disponible de forma fluida.
+- **Mejoras Responsive en Módulos (`frontend/src/components/` y `frontend/src/pages/`)**:
+  - `DashboardLayout.jsx` y `Header.jsx`: Padding horizontal adaptable (`px-3 sm:px-space-md lg:px-space-lg`), `overflow-x-hidden` y truncado de títulos en móviles.
+  - `TicketSummary.jsx`, `ProductCatalogTable.jsx` y `CatalogSearch.jsx`: `lg:sticky lg:top-20`, botones de cobro `grid-cols-1 sm:grid-cols-2` y footer de tabla adaptable en móvil.
+  - `PurchaseHeaderForm.jsx` y `PurchaseSummary.jsx`: Padding, encabezados, total y botones adaptables en pantallas pequeñas.
+  - `InventoryFilters.jsx`, `InventarioPage.jsx` y `ReportesPage.jsx`: Filtros, botones de acción, pestañas y badges con ajuste fluido para móviles y tablets.
+
+### Verificación
+- Frontend: `pnpm --dir frontend run lint` (0 errores) y `pnpm --dir frontend run build` (54 módulos compilados en `467ms`).
+
+---
+
 ## [Script SQL de Triggers FIFO para Inventario] - 2026-12-02
 
 ### Cambios Realizados

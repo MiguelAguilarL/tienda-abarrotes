@@ -13,7 +13,7 @@ export default function PurchaseSummary({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
       {/* Notas e Incidencias */}
-      <div className="lg:col-span-6 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+      <div className="lg:col-span-6 bg-surface-container-lowest rounded-xl p-space-md sm:p-space-lg shadow-sm flex flex-col gap-space-md">
         <div className="flex items-center gap-space-xs text-on-surface">
           <span className="material-symbols-outlined text-outline text-[20px]">
             notes
@@ -32,8 +32,8 @@ export default function PurchaseSummary({
       </div>
 
       {/* Liquidación de Compra */}
-      <div className="lg:col-span-6 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-        <div className="flex items-center justify-between pb-space-xs">
+      <div className="lg:col-span-6 bg-surface-container-lowest rounded-xl p-space-md sm:p-space-lg shadow-sm flex flex-col gap-space-md">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-space-xs">
           <span className="font-headline-sm text-headline-sm text-on-surface">
             Liquidación de Compra
           </span>
@@ -72,7 +72,7 @@ export default function PurchaseSummary({
             </span>
           </div>
 
-          <div className="pt-space-sm mt-space-xs flex justify-between items-baseline bg-surface-container-low p-space-md rounded-xl">
+          <div className="pt-space-sm mt-space-xs flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 bg-surface-container-low p-space-md rounded-xl">
             <div className="flex flex-col">
               <span className="font-headline-sm text-headline-sm text-on-surface font-bold">
                 Total a Pagar
@@ -87,7 +87,7 @@ export default function PurchaseSummary({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-space-md pt-space-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-sm sm:gap-space-md pt-space-xs">
           <button
             type="button"
             onClick={onCancel}

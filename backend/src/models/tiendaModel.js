@@ -637,4 +637,129 @@ export const tiendaModel = {
     );
     return rows;
   },
+
+  async getCortesCaja() {
+    const [rows] = await pool.query(`
+      SELECT
+        c.id_corte_caja,
+        c.id_empleado,
+        e.nombre_empleado,
+        c.monto_inicial,
+        c.f_inicio,
+        c.f_fin,
+        COUNT(DISTINCT v.id_venta) AS num_ventas,
+        COALESCE(SUM(CASE WHEN v.m_pago = 'Efectivo' THEN dv.cantidad_venta * dv.p_unitario ELSE 0 END), 0) AS total_efectivo,
+        COALESCE(SUM(CASE WHEN v.m_pago = 'Tarjeta'  THEN dv.cantidad_venta * dv.p_unitario ELSE 0 END), 0) AS total_tarjeta,
+        COALESCE(SUM(dv.cantidad_venta * dv.p_unitario), 0) AS total_ventas
+      FROM corte_caja c
+      INNER JOIN empleado e ON e.id_empleado = c.id_empleado
+      LEFT JOIN venta v
+        ON v.id_empleado = c.id_empleado
+       AND v.fecha_venta BETWEEN c.f_inicio AND c.f_fin
+      LEFT JOIN d_venta dv ON dv.id_venta = v.id_venta
+      GROUP BY
+        c.id_corte_caja,
+        c.id_empleado,
+        e.nombre_empleado,
+        c.monto_inicial,
+        c.f_inicio,
+        c.f_fin
+      ORDER BY c.f_fin DESC, c.id_corte_caja DESC
+    `);
+    return rows;
+  },
+
+  async getResumenVentasPeriodo({ id_empleado, f_inicio, f_fin }) {
+    const [empRows] = await pool.query(
+      'SELECT id_empleado, nombre_empleado, puesto FROM empleado WHERE id_empleado = ?',
+      [id_empleado],
+    );
+    if (empRows.length === 0) {
+      const err = new Error(`El empleado #${id_empleado} no existe.`);
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const [rows] = await pool.query(
+      `
+      SELECT
+        COUNT(DISTINCT v.id_venta) AS num_ventas,
+        COALESCE(SUM(CASE WHEN v.m_pago = 'Efectivo' THEN dv.cantidad_venta * dv.p_unitario ELSE 0 END), 0) AS total_efectivo,
+        COALESCE(SUM(CASE WHEN v.m_pago = 'Tarjeta'  THEN dv.cantidad_venta * dv.p_unitario ELSE 0 END), 0) AS total_tarjeta,
+        COALESCE(SUM(dv.cantidad_venta * dv.p_unitario), 0) AS total_ventas
+      FROM venta v
+      LEFT JOIN d_venta dv ON dv.id_venta = v.id_venta
+      WHERE v.id_empleado = ?
+        AND v.fecha_venta BETWEEN ? AND ?
+      `,
+      [id_empleado, f_inicio, f_fin],
+    );
+
+    const summary = rows[0] || {
+      num_ventas: 0,
+      total_efectivo: 0,
+      total_tarjeta: 0,
+      total_ventas: 0,
+    };
+
+    return {
+      empleado: empRows[0],
+      num_ventas: Number(summary.num_ventas || 0),
+      total_efectivo: Number(summary.total_efectivo || 0),
+      total_tarjeta: Number(summary.total_tarjeta || 0),
+      total_ventas: Number(summary.total_ventas || 0),
+    };
+  },
+
+  async createCorteCaja({ id_empleado, monto_inicial, f_inicio, f_fin }) {
+    const [empRows] = await pool.query(
+      'SELECT id_empleado, nombre_empleado, puesto FROM empleado WHERE id_empleado = ?',
+      [id_empleado],
+    );
+    if (empRows.length === 0) {
+      const err = new Error(`El empleado #${id_empleado} no existe.`);
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const [insertResult] = await pool.query(
+      `INSERT INTO corte_caja (id_empleado, monto_inicial, f_inicio, f_fin)
+       VALUES (?, ?, ?, ?)`,
+      [id_empleado, monto_inicial, f_inicio, f_fin],
+    );
+
+    const idCorteCaja = insertResult.insertId;
+    const [corteRows] = await pool.query(
+      `
+      SELECT
+        c.id_corte_caja,
+        c.id_empleado,
+        e.nombre_empleado,
+        c.monto_inicial,
+        c.f_inicio,
+        c.f_fin,
+        COUNT(DISTINCT v.id_venta) AS num_ventas,
+        COALESCE(SUM(CASE WHEN v.m_pago = 'Efectivo' THEN dv.cantidad_venta * dv.p_unitario ELSE 0 END), 0) AS total_efectivo,
+        COALESCE(SUM(CASE WHEN v.m_pago = 'Tarjeta'  THEN dv.cantidad_venta * dv.p_unitario ELSE 0 END), 0) AS total_tarjeta,
+        COALESCE(SUM(dv.cantidad_venta * dv.p_unitario), 0) AS total_ventas
+      FROM corte_caja c
+      INNER JOIN empleado e ON e.id_empleado = c.id_empleado
+      LEFT JOIN venta v
+        ON v.id_empleado = c.id_empleado
+       AND v.fecha_venta BETWEEN c.f_inicio AND c.f_fin
+      LEFT JOIN d_venta dv ON dv.id_venta = v.id_venta
+      WHERE c.id_corte_caja = ?
+      GROUP BY
+        c.id_corte_caja,
+        c.id_empleado,
+        e.nombre_empleado,
+        c.monto_inicial,
+        c.f_inicio,
+        c.f_fin
+      `,
+      [idCorteCaja],
+    );
+
+    return corteRows[0];
+  },
 };

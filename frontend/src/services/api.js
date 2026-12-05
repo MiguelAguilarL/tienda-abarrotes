@@ -2,6 +2,7 @@ const API_BASE_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 const SESSION_KEY = 'tienda_empleado_activo';
+const SHIFT_KEY = 'tienda_turno_caja_activo';
 
 async function apiRequest(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -52,6 +53,16 @@ export const tiendaApi = {
     apiRequest(
       `/reportes/compras-proveedor?id_proveedor=${encodeURIComponent(id_proveedor)}&mes=${encodeURIComponent(mes)}&anio=${encodeURIComponent(anio)}`,
     ),
+  getCortesCaja: () => apiRequest('/cortes-caja'),
+  previewCorteCaja: ({ id_empleado, f_inicio, monto_inicial }) =>
+    apiRequest(
+      `/cortes-caja/preview?id_empleado=${encodeURIComponent(id_empleado)}&f_inicio=${encodeURIComponent(f_inicio)}&monto_inicial=${encodeURIComponent(monto_inicial)}`,
+    ),
+  createCorteCaja: (body) =>
+    apiRequest('/cortes-caja', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 };
 
 export function getSessionEmployee() {
@@ -74,6 +85,36 @@ export function setSessionEmployee(empleado) {
 export function clearSessionEmployee() {
   try {
     sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Ignorar
+  }
+}
+
+export function getActiveCashShift(idEmpleado) {
+  try {
+    const raw = localStorage.getItem(SHIFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || Number(parsed.id_empleado) !== Number(idEmpleado)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function setActiveCashShift(shift) {
+  try {
+    localStorage.setItem(SHIFT_KEY, JSON.stringify(shift));
+  } catch {
+    // Ignorar
+  }
+}
+
+export function clearActiveCashShift() {
+  try {
+    localStorage.removeItem(SHIFT_KEY);
   } catch {
     // Ignorar
   }

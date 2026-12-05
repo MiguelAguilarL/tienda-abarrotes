@@ -81,11 +81,11 @@ export default function InventarioPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-space-sm self-start md:self-auto">
+          <div className="flex items-center gap-space-sm w-full md:w-auto">
             <button
               type="button"
               onClick={() => setReadOnlyAction('Agregar producto nuevo')}
-              className="inline-flex items-center gap-space-xs px-space-md py-2.5 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold shadow-sm hover:bg-primary transition-all cursor-pointer"
+              className="w-full md:w-auto inline-flex items-center justify-center gap-space-xs px-space-md py-2.5 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold shadow-sm hover:bg-primary transition-all cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]">
                 add_box

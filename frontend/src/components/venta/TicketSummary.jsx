@@ -7,15 +7,17 @@ export default function TicketSummary({
   saleId,
   items,
   totals,
+  disabled = false,
   onUpdateQty,
   onRemoveItem,
   onClearTicket,
   onCheckout,
 }) {
   const isEmpty = items.length === 0;
+  const isCheckoutDisabled = isEmpty || disabled;
 
   return (
-    <div className="w-full lg:w-[31%] flex flex-col bg-surface-container-lowest rounded-xl shadow-md overflow-hidden sticky top-20">
+    <div className="w-full lg:w-[31%] flex flex-col bg-surface-container-lowest rounded-xl shadow-md overflow-hidden lg:sticky lg:top-20">
       {/* Encabezado del Ticket */}
       <div className="p-space-md bg-surface-container-low flex items-center justify-between">
         <div>
@@ -153,10 +155,10 @@ export default function TicketSummary({
         </div>
 
         {/* Botones de Cobro Rápido */}
-        <div className="grid grid-cols-2 gap-space-sm pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-sm pt-2">
           <button
             type="button"
-            disabled={isEmpty}
+            disabled={isCheckoutDisabled}
             onClick={() => onCheckout('Efectivo')}
             className="flex flex-col items-center justify-center p-3 rounded-xl bg-secondary hover:bg-secondary/90 text-on-secondary shadow-sm active:scale-95 transition-all disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
           >
@@ -175,7 +177,7 @@ export default function TicketSummary({
 
           <button
             type="button"
-            disabled={isEmpty}
+            disabled={isCheckoutDisabled}
             onClick={() => onCheckout('Tarjeta')}
             className="flex flex-col items-center justify-center p-3 rounded-xl bg-primary hover:bg-primary-container text-on-primary shadow-sm active:scale-95 transition-all disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
           >
@@ -195,7 +197,7 @@ export default function TicketSummary({
 
         <button
           type="button"
-          disabled={isEmpty}
+          disabled={isCheckoutDisabled}
           onClick={() => onCheckout('Efectivo')}
           className="w-full py-3 bg-surface-container-highest hover:bg-surface-tint hover:text-on-primary text-on-surface font-label-lg text-label-lg rounded-xl flex items-center justify-center gap-2 transition-all mt-1 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
         >

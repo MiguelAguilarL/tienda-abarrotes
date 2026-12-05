@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import Modal from '../common/Modal';
 
 /**
- * Layout principal para módulos con barra lateral y cabecera fija.
+ * Layout principal para módulos con barra lateral desplegable y cabecera fija responsive.
  */
 export default function DashboardLayout({
   variant = 'warehouse',
@@ -13,17 +13,39 @@ export default function DashboardLayout({
   children,
 }) {
   const [infoModal, setInfoModal] = useState(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isSidebarOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSidebarOpen]);
 
   return (
-    <div className="bg-surface font-body-md text-on-surface min-h-screen">
-      <Sidebar variant={variant} onUnavailableClick={(mod) => setInfoModal(mod)} />
-      <div className="pl-64">
+    <div className="bg-surface font-body-md text-on-surface min-h-screen overflow-x-hidden">
+      <Sidebar
+        variant={variant}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        onUnavailableClick={(mod) => {
+          setIsSidebarOpen(false);
+          setInfoModal(mod);
+        }}
+      />
+      <div className="w-full min-w-0">
         <Header
           variant={variant}
           employeeName={employeeName}
           employeeRole={employeeRole}
+          isSidebarOpen={isSidebarOpen}
+          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
         />
-        <main className="w-full pt-16 bg-surface min-h-screen px-space-lg">
+        <main className="w-full pt-16 bg-surface min-h-screen px-3 sm:px-space-md lg:px-space-lg">
           {children}
         </main>
       </div>
