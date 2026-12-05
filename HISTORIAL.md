@@ -12,7 +12,7 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
   - `POST /api/empleados` y `PUT /api/empleados/:id`: alta y edición de empleados (`nombre_empleado`, `puesto` en `'Vendedor'` | `'Almacen'`), omitiendo eliminación para preservar la integridad referencial (`ON DELETE RESTRICT`).
 - **Frontend (`frontend/`)**:
   - `LoginCard.jsx` y `LoginPage.jsx`: botón **Acceso Dueño / Administrador** con modal de contraseña que redirige a `/reportes`.
-  - `RoleRoute.jsx`, `Sidebar.jsx` y `App.jsx`: soporte para rol `Admin` con enlaces **Reportes Globales** (`/reportes`) y **Empleados** (`/empleados`).
+  - `RoleRoute.jsx`, `Sidebar.jsx`, `DashboardLayout.jsx` y `App.jsx`: soporte para rol `Admin` con enlaces **Reportes Globales** (`/reportes`) y **Empleados** (`/empleados`), y eliminación de la sección **Ajustes** de la sidebar.
   - `EmpleadosPage.jsx`: nueva pantalla para el Dueño con tabla de personal, KPIs por puesto y modal para crear y editar empleados.
   - `ReportesPage.jsx`: vista global para `Admin` mostrando simultáneamente **Ventas**, **Compras**, **Cortes de Caja** y **Estadísticas** completas (ventas + compras).
 

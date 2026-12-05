@@ -24,7 +24,6 @@ export default function Sidebar({
   variant = 'warehouse',
   isOpen = false,
   onClose,
-  onUnavailableClick,
 }) {
   const isPos = variant === 'pos';
   const isAdmin = variant === 'admin';
@@ -125,21 +124,6 @@ export default function Sidebar({
                 <span>{item.label}</span>
               </NavLink>
             ))}
-
-            {onUnavailableClick && (
-              <button
-                type="button"
-                onClick={() => onUnavailableClick('Ajustes')}
-                className={`flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer text-left ${
-                  isPos ? 'rounded-lg' : 'rounded-xl'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[20px]">
-                  settings
-                </span>
-                <span>Ajustes</span>
-              </button>
-            )}
           </nav>
         </div>
 
