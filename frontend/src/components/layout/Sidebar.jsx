@@ -12,6 +12,11 @@ const WAREHOUSE_LINKS = [
   { to: '/reportes', label: 'Reportes', icon: 'analytics' },
 ];
 
+const ADMIN_LINKS = [
+  { to: '/reportes', label: 'Reportes Globales', icon: 'analytics' },
+  { to: '/empleados', label: 'Empleados', icon: 'group' },
+];
+
 /**
  * Barra lateral desplegable (drawer) fiel a las maquetas de venta.html, compra.html e inventario.html.
  */
@@ -22,7 +27,8 @@ export default function Sidebar({
   onUnavailableClick,
 }) {
   const isPos = variant === 'pos';
-  const navItems = isPos ? POS_LINKS : WAREHOUSE_LINKS;
+  const isAdmin = variant === 'admin';
+  const navItems = isAdmin ? ADMIN_LINKS : isPos ? POS_LINKS : WAREHOUSE_LINKS;
 
   return (
     <>
@@ -60,7 +66,7 @@ export default function Sidebar({
                     Abarrotes
                   </span>
                   <span className="font-label-sm text-label-sm text-on-surface-variant font-medium truncate">
-                    Panel Central
+                    {isAdmin ? 'Panel de Dueño' : 'Panel Central'}
                   </span>
                 </div>
               )}

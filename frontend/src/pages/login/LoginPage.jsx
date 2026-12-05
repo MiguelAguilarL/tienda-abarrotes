@@ -32,6 +32,10 @@ export default function LoginPage() {
 
   const handleLoginSuccess = ({ employee }) => {
     setSessionEmployee(employee);
+    if (employee.puesto === 'Admin') {
+      navigate('/reportes');
+      return;
+    }
     navigate(employee.puesto === 'Almacen' ? '/compra' : '/venta');
   };
 

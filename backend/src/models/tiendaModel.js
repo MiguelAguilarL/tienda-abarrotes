@@ -762,4 +762,36 @@ export const tiendaModel = {
 
     return corteRows[0];
   },
+
+  async createEmpleado({ nombre_empleado, puesto }) {
+    const [result] = await pool.query(
+      'INSERT INTO empleado (nombre_empleado, puesto) VALUES (?, ?)',
+      [nombre_empleado, puesto],
+    );
+    const [rows] = await pool.query(
+      'SELECT id_empleado, nombre_empleado, puesto FROM empleado WHERE id_empleado = ?',
+      [result.insertId],
+    );
+    return rows[0];
+  },
+
+  async updateEmpleado(idEmpleado, { nombre_empleado, puesto }) {
+    const [existing] = await pool.query(
+      'SELECT id_empleado FROM empleado WHERE id_empleado = ?',
+      [idEmpleado],
+    );
+    if (existing.length === 0) {
+      return null;
+    }
+
+    await pool.query(
+      'UPDATE empleado SET nombre_empleado = ?, puesto = ? WHERE id_empleado = ?',
+      [nombre_empleado, puesto, idEmpleado],
+    );
+    const [rows] = await pool.query(
+      'SELECT id_empleado, nombre_empleado, puesto FROM empleado WHERE id_empleado = ?',
+      [idEmpleado],
+    );
+    return rows[0];
+  },
 };

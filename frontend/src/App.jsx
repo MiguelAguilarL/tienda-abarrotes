@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import RoleRoute from './components/common/RoleRoute';
 import CompraPage from './pages/compra/CompraPage';
+import EmpleadosPage from './pages/empleados/EmpleadosPage';
 import InventarioPage from './pages/inventario/InventarioPage';
 import LoginPage from './pages/login/LoginPage';
 import ReportesPage from './pages/reportes/ReportesPage';
@@ -39,8 +40,16 @@ export default function App() {
         <Route
           path="/reportes"
           element={
-            <RoleRoute allowedRoles={['Vendedor', 'Almacen']}>
+            <RoleRoute allowedRoles={['Vendedor', 'Almacen', 'Admin']}>
               <ReportesPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/empleados"
+          element={
+            <RoleRoute allowedRoles={['Admin']}>
+              <EmpleadosPage />
             </RoleRoute>
           }
         />

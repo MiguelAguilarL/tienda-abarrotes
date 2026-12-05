@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { tiendaApi } from '../../services/api';
+import Modal from '../common/Modal';
 
 function getInitials(name = '') {
   return name
@@ -23,6 +25,27 @@ export default function LoginCard({
   const [selectedId, setSelectedId] = useState(null);
   const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'success'
   const [validationError, setValidationError] = useState('');
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminError, setAdminError] = useState('');
+  const [adminLoading, setAdminLoading] = useState(false);
+
+  const handleAdminSubmit = async (e) => {
+    e.preventDefault();
+    if (adminLoading) return;
+    setAdminError('');
+    setAdminLoading(true);
+    try {
+      const adminUser = await tiendaApi.loginAdmin(adminPassword);
+      setShowAdminModal(false);
+      setAdminPassword('');
+      onLoginSuccess({ employee: adminUser });
+    } catch (err) {
+      setAdminError(err.message);
+    } finally {
+      setAdminLoading(false);
+    }
+  };
 
   const startLogin = (employee) => {
     if (status !== 'idle') return;
@@ -231,14 +254,84 @@ export default function LoginCard({
         )}
       </div>
 
-      <div className="mt-space-md text-center max-w-[420px] px-space-sm">
-        <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center justify-center gap-1.5 leading-relaxed">
+      <div className="mt-space-md flex flex-col items-center gap-3 max-w-[420px] px-space-sm">
+        <button
+          type="button"
+          onClick={() => {
+            setAdminPassword('');
+            setAdminError('');
+            setShowAdminModal(true);
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md font-semibold shadow-sm transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[18px] text-primary">
+            admin_panel_settings
+          </span>
+          <span>Acceso Dueño / Administrador</span>
+        </button>
+
+        <p className="font-body-sm text-body-sm text-on-surface-variant flex items-center justify-center gap-1.5 leading-relaxed text-center">
           <span className="material-symbols-outlined text-[16px] text-tertiary">
             info
           </span>
-          Acceso rápido sin contraseña. Cada perfil redirige automáticamente a su módulo.
+          Acceso rápido sin contraseña para empleados. El panel de dueño requiere contraseña.
         </p>
       </div>
+
+      <Modal
+        isOpen={showAdminModal}
+        onClose={() => setShowAdminModal(false)}
+        title="Acceso Dueño / Administrador"
+        icon="admin_panel_settings"
+      >
+        <form onSubmit={handleAdminSubmit} className="flex flex-col gap-space-md">
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            Ingresa la contraseña de administrador para acceder a todos los reportes y gestión de empleados.
+          </p>
+
+          {adminError && (
+            <div className="p-3 rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm">
+              {adminError}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="admin-password"
+              className="font-label-md text-label-md text-on-surface font-semibold"
+            >
+              Contraseña de Administrador *
+            </label>
+            <input
+              id="admin-password"
+              type="password"
+              autoFocus
+              required
+              value={adminPassword}
+              onChange={(e) => setAdminPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full h-11 px-3 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary-container"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowAdminModal(false)}
+              className="px-space-md py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={adminLoading}
+              className="px-space-md py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {adminLoading ? 'Verificando...' : 'Ingresar'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

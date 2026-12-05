@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { getSessionEmployee } from '../../services/api';
 
 function getDefaultRouteForRole(puesto) {
+  if (puesto === 'Admin') return '/reportes';
   return puesto === 'Almacen' ? '/compra' : '/venta';
 }
 

@@ -4,6 +4,24 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 
 ---
 
+## [Panel de Dueño / Administrador (Reportes Globales + Gestión de Empleados)] - 2026-12-05
+
+### Cambios Realizados
+- **Backend (`backend/`)**:
+  - `POST /api/auth/admin`: autenticación del Dueño con contraseña (`process.env.ADMIN_PASSWORD || '12345678'`), retornando sesión con `puesto: 'Admin'` sin modificar el `ENUM` de MySQL.
+  - `POST /api/empleados` y `PUT /api/empleados/:id`: alta y edición de empleados (`nombre_empleado`, `puesto` en `'Vendedor'` | `'Almacen'`), omitiendo eliminación para preservar la integridad referencial (`ON DELETE RESTRICT`).
+- **Frontend (`frontend/`)**:
+  - `LoginCard.jsx` y `LoginPage.jsx`: botón **Acceso Dueño / Administrador** con modal de contraseña que redirige a `/reportes`.
+  - `RoleRoute.jsx`, `Sidebar.jsx` y `App.jsx`: soporte para rol `Admin` con enlaces **Reportes Globales** (`/reportes`) y **Empleados** (`/empleados`).
+  - `EmpleadosPage.jsx`: nueva pantalla para el Dueño con tabla de personal, KPIs por puesto y modal para crear y editar empleados.
+  - `ReportesPage.jsx`: vista global para `Admin` mostrando simultáneamente **Ventas**, **Compras**, **Cortes de Caja** y **Estadísticas** completas (ventas + compras).
+
+### Verificación
+- Backend: `node --check` aprobado en todos los archivos modificados.
+- Frontend: `pnpm --dir frontend run lint` y `pnpm --dir frontend run build` aprobados sin errores.
+
+---
+
 ## [Ajustes en Encabezado de Compras] - 2026-12-05
 
 ### Cambios Realizados

@@ -5,6 +5,9 @@ const router = Router();
 
 router.get('/health', tiendaController.health);
 router.get('/empleados', tiendaController.getEmpleados);
+router.post('/empleados', tiendaController.createEmpleado);
+router.put('/empleados/:id', tiendaController.updateEmpleado);
+router.post('/auth/admin', tiendaController.loginAdmin);
 router.get('/clientes', tiendaController.getClientes);
 router.get('/proveedores', tiendaController.getProveedores);
 router.get('/productos', tiendaController.getProductos);

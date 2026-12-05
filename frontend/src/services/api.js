@@ -25,6 +25,21 @@ async function apiRequest(endpoint, options = {}) {
 
 export const tiendaApi = {
   getEmpleados: () => apiRequest('/empleados'),
+  createEmpleado: (body) =>
+    apiRequest('/empleados', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateEmpleado: (id, body) =>
+    apiRequest(`/empleados/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  loginAdmin: (password) =>
+    apiRequest('/auth/admin', {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
   getClientes: () => apiRequest('/clientes'),
   getProveedores: () => apiRequest('/proveedores'),
   getProductos: () => apiRequest('/productos'),

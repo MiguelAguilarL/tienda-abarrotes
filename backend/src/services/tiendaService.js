@@ -516,4 +516,69 @@ export const tiendaService = {
       ...arqueoRecord,
     };
   },
+
+  async autenticarAdmin(password) {
+    const expected = process.env.ADMIN_PASSWORD || '12345678';
+    if (String(password || '') !== expected) {
+      const err = new Error('Contraseña de administrador incorrecta.');
+      err.statusCode = 401;
+      throw err;
+    }
+    return {
+      id_empleado: 0,
+      nombre_empleado: 'Dueño del Negocio',
+      puesto: 'Admin',
+    };
+  },
+
+  async crearEmpleado(payload) {
+    const nombre = String(payload?.nombre_empleado || '').trim();
+    const puesto = payload?.puesto;
+
+    if (nombre.length < 2 || nombre.length > 100) {
+      const err = new Error('El nombre del empleado debe tener entre 2 y 100 caracteres.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (!['Vendedor', 'Almacen'].includes(puesto)) {
+      const err = new Error("El puesto debe ser 'Vendedor' o 'Almacen'.");
+      err.statusCode = 400;
+      throw err;
+    }
+
+    return tiendaModel.createEmpleado({ nombre_empleado: nombre, puesto });
+  },
+
+  async actualizarEmpleado(idEmpleado, payload) {
+    const id = Number(idEmpleado);
+    const nombre = String(payload?.nombre_empleado || '').trim();
+    const puesto = payload?.puesto;
+
+    if (!Number.isInteger(id) || id <= 0) {
+      const err = new Error('ID de empleado inválido.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (nombre.length < 2 || nombre.length > 100) {
+      const err = new Error('El nombre del empleado debe tener entre 2 y 100 caracteres.');
+      err.statusCode = 400;
+      throw err;
+    }
+    if (!['Vendedor', 'Almacen'].includes(puesto)) {
+      const err = new Error("El puesto debe ser 'Vendedor' o 'Almacen'.");
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const updated = await tiendaModel.updateEmpleado(id, {
+      nombre_empleado: nombre,
+      puesto,
+    });
+    if (!updated) {
+      const err = new Error(`No se encontró el empleado #${id}.`);
+      err.statusCode = 404;
+      throw err;
+    }
+    return updated;
+  },
 };

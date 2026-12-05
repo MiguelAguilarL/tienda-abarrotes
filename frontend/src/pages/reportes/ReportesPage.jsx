@@ -14,16 +14,20 @@ import { formatCurrency, formatDateTime } from '../../utils/formatters';
  */
 export default function ReportesPage() {
   const sessionEmp = getSessionEmployee();
+  const isAdmin = sessionEmp?.puesto === 'Admin';
   const isAlmacen = sessionEmp?.puesto === 'Almacen';
   const employeeName =
-    sessionEmp?.nombre_empleado || (isAlmacen ? 'Juan Pérez' : 'Carlos López');
-  const employeeRole = isAlmacen
-    ? 'Encargado de Almacén'
-    : sessionEmp?.puesto || 'Vendedor';
+    sessionEmp?.nombre_empleado ||
+    (isAdmin ? 'Dueño del Negocio' : isAlmacen ? 'Juan Pérez' : 'Carlos López');
+  const employeeRole = isAdmin
+    ? 'Dueño / Administrador'
+    : isAlmacen
+      ? 'Encargado de Almacén'
+      : sessionEmp?.puesto || 'Vendedor';
 
   const [activeTab, setActiveTab] = useState(() =>
     isAlmacen ? 'compras' : 'ventas',
-  ); // Vendedor: 'ventas' | 'estadisticas' — Almacén: 'compras' | 'estadisticas'
+  ); // Vendedor: 'ventas' | 'cortes' | 'estadisticas' — Almacén: 'compras' | 'estadisticas' — Admin: todas
   const [sales, setSales] = useState([]);
   const [purchases, setPurchases] = useState([]);
   const [cashCuts, setCashCuts] = useState([]);
@@ -37,8 +41,17 @@ export default function ReportesPage() {
   const [loadingTicket, setLoadingTicket] = useState(false);
 
   const fetchReportData = useCallback(() => {
+    if (isAdmin) {
+      return Promise.all([
+        tiendaApi.getVentas(),
+        tiendaApi.getCompras(),
+        tiendaApi.getReportesResumen(),
+        tiendaApi.getCortesCaja(),
+      ]);
+    }
     if (isAlmacen) {
       return Promise.all([
+        Promise.resolve([]),
         tiendaApi.getCompras(),
         tiendaApi.getReportesResumen(),
         Promise.resolve([]),
@@ -46,23 +59,21 @@ export default function ReportesPage() {
     }
     return Promise.all([
       tiendaApi.getVentas(),
+      Promise.resolve([]),
       tiendaApi.getReportesResumen(),
       tiendaApi.getCortesCaja(),
     ]);
-  }, [isAlmacen]);
+  }, [isAdmin, isAlmacen]);
 
   const loadAll = () => {
     setLoading(true);
     setError(null);
     fetchReportData()
-      .then(([recordsData, resumenData, cortesData]) => {
-        if (isAlmacen) {
-          setPurchases(recordsData);
-        } else {
-          setSales(recordsData);
-          setCashCuts(cortesData);
-        }
+      .then(([salesData, purchasesData, resumenData, cortesData]) => {
+        setSales(salesData);
+        setPurchases(purchasesData);
         setResumen(resumenData);
+        setCashCuts(cortesData);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -71,15 +82,12 @@ export default function ReportesPage() {
   useEffect(() => {
     let active = true;
     fetchReportData()
-      .then(([recordsData, resumenData, cortesData]) => {
+      .then(([salesData, purchasesData, resumenData, cortesData]) => {
         if (!active) return;
-        if (isAlmacen) {
-          setPurchases(recordsData);
-        } else {
-          setSales(recordsData);
-          setCashCuts(cortesData);
-        }
+        setSales(salesData);
+        setPurchases(purchasesData);
         setResumen(resumenData);
+        setCashCuts(cortesData);
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -90,7 +98,7 @@ export default function ReportesPage() {
     return () => {
       active = false;
     };
-  }, [fetchReportData, isAlmacen]);
+  }, [fetchReportData]);
 
   const salesSummary = useMemo(() => {
     const totalRevenue = sales.reduce((acc, s) => acc + s.total, 0);
@@ -131,38 +139,44 @@ export default function ReportesPage() {
 
   const currentBreadcrumb =
     activeTab === 'estadisticas'
-      ? isAlmacen
-        ? 'Estadísticas de Compras'
-        : 'Estadísticas de Ventas'
+      ? isAdmin
+        ? 'Estadísticas Globales'
+        : isAlmacen
+          ? 'Estadísticas de Compras'
+          : 'Estadísticas de Ventas'
       : activeTab === 'cortes'
         ? 'Cortes de Caja'
-        : isAlmacen
+        : activeTab === 'compras'
           ? 'Historial de Compras'
           : 'Historial de Ventas';
 
   const currentTitle =
     activeTab === 'estadisticas'
-      ? isAlmacen
-        ? 'Estadísticas de Almacén y Compras'
-        : 'Estadísticas de Ventas'
+      ? isAdmin
+        ? 'Estadísticas Globales del Negocio'
+        : isAlmacen
+          ? 'Estadísticas de Almacén y Compras'
+          : 'Estadísticas de Ventas'
       : activeTab === 'cortes'
         ? 'Historial de Cortes de Caja'
-        : isAlmacen
+        : activeTab === 'compras'
           ? 'Compras Realizadas'
           : 'Ventas Realizadas';
 
   const currentSubtitle =
     activeTab === 'estadisticas'
-      ? isAlmacen
-        ? 'Indicadores clave de compras, inversión y desempeño por proveedor.'
-        : 'Indicadores clave de clientes, vendedores y productos vendidos.'
+      ? isAdmin
+        ? 'Indicadores completos de ventas, clientes, compras e inversión por proveedor.'
+        : isAlmacen
+          ? 'Indicadores clave de compras, inversión y desempeño por proveedor.'
+          : 'Indicadores clave de clientes, vendedores y productos vendidos.'
       : activeTab === 'cortes'
         ? 'Resumen de cierres de caja: Fondo Inicial + Ventas en Efectivo - Retiros vs Conteo Físico.'
         : 'Haz clic en cualquier registro de la tabla para visualizar su ticket detallado.';
 
   return (
     <DashboardLayout
-      variant={isAlmacen ? 'warehouse' : 'pos'}
+      variant={isAdmin ? 'admin' : isAlmacen ? 'warehouse' : 'pos'}
       employeeName={employeeName}
       employeeRole={employeeRole}
     >
@@ -190,33 +204,22 @@ export default function ReportesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-space-sm w-full md:w-auto">
-            <div className="bg-surface-container-lowest p-1 rounded-xl shadow-sm flex items-center gap-1 flex-1 sm:flex-initial justify-center">
-              {!isAlmacen ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('ventas')}
-                    className={`px-space-md py-2 rounded-lg font-label-lg text-label-lg transition-all cursor-pointer ${
-                      activeTab === 'ventas'
-                        ? 'bg-primary-container text-on-primary shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    Ventas ({sales.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('cortes')}
-                    className={`px-space-md py-2 rounded-lg font-label-lg text-label-lg transition-all cursor-pointer ${
-                      activeTab === 'cortes'
-                        ? 'bg-primary-container text-on-primary shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    Cortes ({cashCuts.length})
-                  </button>
-                </>
-              ) : (
+            <div className="bg-surface-container-lowest p-1 rounded-xl shadow-sm flex flex-wrap items-center gap-1 flex-1 sm:flex-initial justify-center">
+              {(!isAlmacen || isAdmin) && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('ventas')}
+                  className={`px-space-md py-2 rounded-lg font-label-lg text-label-lg transition-all cursor-pointer ${
+                    activeTab === 'ventas'
+                      ? 'bg-primary-container text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  Ventas ({sales.length})
+                </button>
+              )}
+
+              {(isAlmacen || isAdmin) && (
                 <button
                   type="button"
                   onClick={() => setActiveTab('compras')}
@@ -227,6 +230,20 @@ export default function ReportesPage() {
                   }`}
                 >
                   Compras ({purchases.length})
+                </button>
+              )}
+
+              {(!isAlmacen || isAdmin) && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('cortes')}
+                  className={`px-space-md py-2 rounded-lg font-label-lg text-label-lg transition-all cursor-pointer ${
+                    activeTab === 'cortes'
+                      ? 'bg-primary-container text-on-primary shadow-sm'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  Cortes ({cashCuts.length})
                 </button>
               )}
 
@@ -263,12 +280,27 @@ export default function ReportesPage() {
         )}
 
         {activeTab === 'estadisticas' ? (
-          <ReportesEstadisticasTab
-            resumen={resumen}
-            loadingResumen={loading}
-            role={isAlmacen ? 'Almacen' : 'Vendedor'}
-          />
-        ) : activeTab === 'cortes' && !isAlmacen ? (
+          isAdmin ? (
+            <div className="flex flex-col gap-space-lg">
+              <ReportesEstadisticasTab
+                resumen={resumen}
+                loadingResumen={loading}
+                role="Vendedor"
+              />
+              <ReportesEstadisticasTab
+                resumen={resumen}
+                loadingResumen={loading}
+                role="Almacen"
+              />
+            </div>
+          ) : (
+            <ReportesEstadisticasTab
+              resumen={resumen}
+              loadingResumen={loading}
+              role={isAlmacen ? 'Almacen' : 'Vendedor'}
+            />
+          )
+        ) : activeTab === 'cortes' && (!isAlmacen || isAdmin) ? (
           <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -383,7 +415,7 @@ export default function ReportesPage() {
               </table>
             </div>
           </div>
-        ) : !isAlmacen ? (
+        ) : activeTab === 'ventas' ? (
           <>
             {/* KPIs de Ventas */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-md">
@@ -629,7 +661,7 @@ export default function ReportesPage() {
         </div>
       )}
 
-      {!isAlmacen && (
+      {(!isAlmacen || isAdmin) && (
         <>
           <SaleTicketModal
             sale={selectedSaleTicket}
@@ -642,7 +674,7 @@ export default function ReportesPage() {
         </>
       )}
 
-      {isAlmacen && (
+      {(isAlmacen || isAdmin) && (
         <PurchaseTicketModal
           purchase={selectedPurchaseTicket}
           onClose={() => setSelectedPurchaseTicket(null)}
