@@ -211,13 +211,21 @@ export const tiendaService = {
       ? `${String(fecha_compra).split('T')[0]} 12:00:00`
       : new Date().toISOString().slice(0, 19).replace('T', ' ');
 
+    const today = new Date();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const minExpDateStr = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
+    const maxExpDate = new Date(today);
+    maxExpDate.setFullYear(maxExpDate.getFullYear() + 3);
+    const maxExpDateStr = `${maxExpDate.getFullYear()}-${pad2(maxExpDate.getMonth() + 1)}-${pad2(maxExpDate.getDate())}`;
+
     const normalizedItems = items.map((item) => {
       const prodId = Number(item.id_producto);
       const qty = Number(item.cantidad_compra);
       const cost = Number(item.costo);
-      const expDate = item.f_caducidad
-        ? `${String(item.f_caducidad).split('T')[0]} 23:59:59`
-        : null;
+      const expDateOnly = item.f_caducidad
+        ? String(item.f_caducidad).split('T')[0].trim()
+        : '';
+      const expDate = expDateOnly ? `${expDateOnly} 23:59:59` : null;
 
       if (!Number.isInteger(prodId) || prodId <= 0) {
         const err = new Error('Producto inválido en el detalle de compra.');
@@ -238,9 +246,16 @@ export const tiendaService = {
         err.statusCode = 400;
         throw err;
       }
-      if (!expDate) {
+      if (!expDate || !/^\d{4}-\d{2}-\d{2}$/.test(expDateOnly)) {
         const err = new Error(
-          `Se requiere la fecha de caducidad para el producto ${prodId}.`,
+          `Se requiere una fecha de caducidad válida para el producto ${prodId}.`,
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+      if (expDateOnly < minExpDateStr || expDateOnly > maxExpDateStr) {
+        const err = new Error(
+          `La fecha de caducidad del producto ${prodId} debe estar entre ${minExpDateStr} y ${maxExpDateStr} (máximo 3 años).`,
         );
         err.statusCode = 400;
         throw err;
@@ -580,5 +595,23 @@ export const tiendaService = {
       throw err;
     }
     return updated;
+  },
+
+  async eliminarInventario(idInventario) {
+    const id = Number(idInventario);
+    if (!Number.isInteger(id) || id <= 0) {
+      const err = new Error('ID de lote de inventario inválido.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const deleted = await tiendaModel.deleteInventario(id);
+    if (!deleted) {
+      const err = new Error(`No se encontró el lote de inventario #${id}.`);
+      err.statusCode = 404;
+      throw err;
+    }
+
+    return { id_inventario: id, deleted: true };
   },
 };

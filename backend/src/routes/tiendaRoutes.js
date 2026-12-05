@@ -12,6 +12,7 @@ router.get('/clientes', tiendaController.getClientes);
 router.get('/proveedores', tiendaController.getProveedores);
 router.get('/productos', tiendaController.getProductos);
 router.get('/inventario', tiendaController.getInventario);
+router.delete('/inventario/:id', tiendaController.deleteInventario);
 router.get('/ventas', tiendaController.getVentas);
 router.get('/ventas/:id', tiendaController.getVentaById);
 router.post('/ventas', tiendaController.createVenta);

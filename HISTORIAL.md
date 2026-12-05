@@ -4,6 +4,20 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 
 ---
 
+## [Eliminación Real de Lotes en Inventario] - 2026-12-05
+
+### Cambios Realizados
+- **Backend (`backend/`)**: Se agregó el endpoint `DELETE /api/inventario/:id` (`tiendaModel.js`, `tiendaService.js`, `tiendaController.js`, `tiendaRoutes.js`) para eliminar lotes directamente en MySQL (`DELETE FROM inventario WHERE id_inventario = ?`).
+- **Frontend (`frontend/`)**:
+  - `InventoryTable.jsx`: se eliminó el botón de modificar (`edit`) y se conectó el botón de eliminar (`delete`) al flujo real.
+  - `InventarioPage.jsx` y `services/api.js`: se agregó `deleteInventario(id)` y modal de confirmación que elimina el lote en MySQL y recarga la tabla.
+
+### Verificación
+- Backend: `node --check` aprobado.
+- Frontend: `pnpm --dir frontend run lint` y `pnpm --dir frontend run build` aprobados sin errores.
+
+---
+
 ## [Panel de Dueño / Administrador (Reportes Globales + Gestión de Empleados)] - 2026-12-05
 
 ### Cambios Realizados
@@ -27,7 +41,7 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 ### Cambios Realizados
 - **`frontend/src/components/compra/PurchaseHeaderForm.jsx` y `frontend/src/pages/compra/CompraPage.jsx`**:
   - La **Fecha de Recepción** ahora es automática (solo lectura) y se envía siempre con la fecha actual del día al registrar la compra.
-  - Se eliminó el campo **N° Factura / Remisión** y se ajustó la cuadrícula del encabezado a 3 columnas (`md:grid-cols-3`).
+  - Se eliminó el campo **N° Factura / Remisión**, se ajustó la cuadrícula del encabezado a 3 columnas (`md:grid-cols-3`), se eliminó el cálculo y despliegue del **IVA (16%)** (`total = subtotal`) y se validó la **fecha de caducidad** en compras (frontend y backend) para aceptar únicamente fechas entre la fecha actual y 3 años después.
 
 ### Verificación
 - Frontend: `pnpm --dir frontend run lint` y `pnpm --dir frontend run build` aprobados sin errores.

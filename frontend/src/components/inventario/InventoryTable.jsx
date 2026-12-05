@@ -17,7 +17,7 @@ export default function InventoryTable({
   totalPages,
   pageSize,
   onPageChange,
-  onReadOnlyAction,
+  onDeleteItem,
 }) {
   const startIdx = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endIdx = Math.min(currentPage * pageSize, totalCount);
@@ -132,28 +132,16 @@ export default function InventoryTable({
                     </td>
 
                     <td className="py-3.5 px-space-md text-center">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          title="Editar (Solo lectura)"
-                          onClick={() => onReadOnlyAction('Editar lote')}
-                          className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-all cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">
-                            edit
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          title="Dar de baja (Solo lectura)"
-                          onClick={() => onReadOnlyAction('Dar de baja lote')}
-                          className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container transition-all cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">
-                            delete
-                          </span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        title="Eliminar lote de la base de datos"
+                        onClick={() => onDeleteItem(item)}
+                        className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container transition-all cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">
+                          delete
+                        </span>
+                      </button>
                     </td>
                   </tr>
                 );

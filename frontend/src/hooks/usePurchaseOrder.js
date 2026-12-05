@@ -148,9 +148,8 @@ export function usePurchaseOrder() {
       totalUnits += row.cantidad_compra;
       subtotal += row.cantidad_compra * row.costo;
     });
-    const tax = subtotal * 0.16;
-    const total = subtotal + tax;
-    return { totalUnits, subtotal, tax, total };
+    const total = subtotal;
+    return { totalUnits, subtotal, total };
   }, [items]);
 
   return {

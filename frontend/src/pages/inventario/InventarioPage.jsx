@@ -5,7 +5,7 @@ import InventoryKpiCards from '../../components/inventario/InventoryKpiCards';
 import InventoryTable from '../../components/inventario/InventoryTable';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import { useInventory } from '../../hooks/useInventory';
-import { getSessionEmployee } from '../../services/api';
+import { getSessionEmployee, tiendaApi } from '../../services/api';
 
 /**
  * Pantalla de Control de Inventario (/inventario) conectada a MySQL (solo lectura).
@@ -13,6 +13,24 @@ import { getSessionEmployee } from '../../services/api';
 export default function InventarioPage() {
   const inventory = useInventory();
   const [readOnlyAction, setReadOnlyAction] = useState(null);
+  const [itemToDelete, setItemToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await tiendaApi.deleteInventario(itemToDelete.id_inventario);
+      setItemToDelete(null);
+      inventory.refresh();
+    } catch (err) {
+      setDeleteError(err.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const sessionEmp = getSessionEmployee();
   const employeeName = sessionEmp?.nombre_empleado || 'Juan Pérez';
@@ -120,7 +138,10 @@ export default function InventarioPage() {
           totalPages={inventory.totalPages}
           pageSize={inventory.pageSize}
           onPageChange={inventory.setCurrentPage}
-          onReadOnlyAction={(action) => setReadOnlyAction(action)}
+          onDeleteItem={(item) => {
+            setDeleteError('');
+            setItemToDelete(item);
+          }}
         />
 
         {/* Banner de sincronización */}
@@ -145,6 +166,49 @@ export default function InventarioPage() {
           </div>
         </div>
       </div>
+
+      <Modal
+        isOpen={Boolean(itemToDelete)}
+        onClose={() => !deleting && setItemToDelete(null)}
+        title="Eliminar Lote de Inventario"
+        icon="delete"
+      >
+        {itemToDelete && (
+          <div className="flex flex-col gap-space-md">
+            <p className="font-body-md text-body-md text-on-surface-variant">
+              ¿Seguro que deseas eliminar permanentemente el lote{' '}
+              <strong className="font-code-num text-on-surface">
+                #{itemToDelete.id_inventario}
+              </strong>{' '}
+              de <strong>{itemToDelete.nombre_producto}</strong> ({itemToDelete.stock}{' '}
+              uds) de la base de datos?
+            </p>
+            {deleteError && (
+              <div className="p-3 rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm">
+                {deleteError}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setItemToDelete(null)}
+                className="px-space-md py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg cursor-pointer disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="px-space-md py-2 rounded-lg bg-error hover:bg-error/90 text-on-error font-label-lg text-label-lg font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {deleting ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         isOpen={Boolean(readOnlyAction)}

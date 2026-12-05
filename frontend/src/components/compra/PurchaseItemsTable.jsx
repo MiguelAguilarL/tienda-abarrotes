@@ -4,6 +4,16 @@ import { CategoryBadge } from '../common/Badge';
 /**
  * Tabla dinámica de partidas de entrada (d_compra) usando productos reales de MySQL.
  */
+function getExpirationDateBounds() {
+  const today = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const min = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const maxDate = new Date(today);
+  maxDate.setFullYear(maxDate.getFullYear() + 3);
+  const max = `${maxDate.getFullYear()}-${pad(maxDate.getMonth() + 1)}-${pad(maxDate.getDate())}`;
+  return { min, max };
+}
+
 export default function PurchaseItemsTable({
   products,
   items,
@@ -160,6 +170,8 @@ export default function PurchaseItemsTable({
                       <input
                         type="date"
                         required
+                        min={getExpirationDateBounds().min}
+                        max={getExpirationDateBounds().max}
                         value={row.f_caducidad}
                         onChange={(e) => onExpirationChange(row.rowId, e.target.value)}
                         className="w-full h-10 px-2.5 rounded-lg bg-surface-container-low font-code-num text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container/30"

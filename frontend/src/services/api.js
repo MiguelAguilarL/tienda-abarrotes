@@ -49,6 +49,10 @@ export const tiendaApi = {
         ? `/inventario?estado=${encodeURIComponent(estado)}`
         : '/inventario',
     ),
+  deleteInventario: (id) =>
+    apiRequest(`/inventario/${id}`, {
+      method: 'DELETE',
+    }),
   getVentas: () => apiRequest('/ventas'),
   getVentaById: (id) => apiRequest(`/ventas/${id}`),
   createVenta: (body) =>

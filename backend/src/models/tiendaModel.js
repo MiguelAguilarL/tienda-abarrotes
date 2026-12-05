@@ -794,4 +794,12 @@ export const tiendaModel = {
     );
     return rows[0];
   },
+
+  async deleteInventario(idInventario) {
+    const [result] = await pool.query(
+      'DELETE FROM inventario WHERE id_inventario = ?',
+      [idInventario],
+    );
+    return result.affectedRows > 0;
+  },
 };

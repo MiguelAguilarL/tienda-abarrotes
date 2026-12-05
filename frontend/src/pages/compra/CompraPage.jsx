@@ -29,6 +29,24 @@ export default function CompraPage() {
   const handleRegisterPurchase = async () => {
     if (submitting || order.items.length === 0) return;
     setSubmitError('');
+
+    const today = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const minExp = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    const maxDate = new Date(today);
+    maxDate.setFullYear(maxDate.getFullYear() + 3);
+    const maxExp = `${maxDate.getFullYear()}-${pad(maxDate.getMonth() + 1)}-${pad(maxDate.getDate())}`;
+
+    const invalidRow = order.items.find(
+      (row) => !row.f_caducidad || row.f_caducidad < minExp || row.f_caducidad > maxExp,
+    );
+    if (invalidRow) {
+      setSubmitError(
+        `La fecha de caducidad debe estar entre ${minExp} y ${maxExp} (máximo 3 años a partir de hoy).`,
+      );
+      return;
+    }
+
     setSubmitting(true);
 
     try {

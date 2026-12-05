@@ -187,4 +187,13 @@ export const tiendaController = {
       next(error);
     }
   },
+
+  async deleteInventario(req, res, next) {
+    try {
+      const data = await tiendaService.eliminarInventario(req.params.id);
+      res.status(200).json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
 };

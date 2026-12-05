@@ -51,21 +51,6 @@ export default function PurchaseSummary({
           </div>
 
           <div className="flex justify-between items-center text-on-surface-variant">
-            <span className="flex items-center gap-1">
-              Impuesto IVA Trasladado (16%):
-              <span
-                className="material-symbols-outlined text-[14px] text-outline"
-                title="Cálculo estándar de IVA almacén"
-              >
-                help_outline
-              </span>
-            </span>
-            <span className="font-code-num text-code-num font-semibold text-on-surface">
-              {formatCurrency(summary.tax)} MXN
-            </span>
-          </div>
-
-          <div className="flex justify-between items-center text-on-surface-variant">
             <span>Retenciones / Descuento proveedor:</span>
             <span className="font-code-num text-code-num text-outline">
               -$0.00 MXN
