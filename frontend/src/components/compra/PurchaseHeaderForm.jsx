@@ -7,9 +7,6 @@ export default function PurchaseHeaderForm({
   onProviderChange,
   employeeLabel,
   purchaseDate,
-  onDateChange,
-  invoiceNumber,
-  onInvoiceChange,
 }) {
   return (
     <div className="bg-surface-container-lowest rounded-xl p-space-md sm:p-space-lg shadow-sm flex flex-col gap-space-md">
@@ -27,7 +24,7 @@ export default function PurchaseHeaderForm({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
         {/* Proveedor */}
         <div className="flex flex-col gap-space-xs">
           <label
@@ -77,47 +74,29 @@ export default function PurchaseHeaderForm({
           </div>
         </div>
 
-        {/* Fecha de Recepción */}
-        <div className="flex flex-col gap-space-xs">
-          <label
-            className="font-label-md text-label-md text-on-surface"
-            htmlFor="purchase-date"
-          >
-            Fecha de Recepción *
-          </label>
-          <input
-            id="purchase-date"
-            type="date"
-            value={purchaseDate}
-            onChange={(e) => onDateChange(e.target.value)}
-            className="w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary-container/30 transition-all"
-          />
-        </div>
-
-        {/* N° Factura / Remisión */}
+        {/* Fecha de Recepción (Automática) */}
         <div className="flex flex-col gap-space-xs">
           <div className="flex items-center justify-between">
             <label
               className="font-label-md text-label-md text-on-surface"
-              htmlFor="invoice-number"
+              htmlFor="purchase-date"
             >
-              N° Factura / Remisión
+              Fecha de Recepción
             </label>
             <span className="font-label-sm text-label-sm text-outline">
-              Opcional
+              Automática
             </span>
           </div>
           <div className="relative flex items-center">
             <span className="material-symbols-outlined absolute left-3 text-outline text-[18px]">
-              receipt
+              calendar_today
             </span>
             <input
-              id="invoice-number"
+              id="purchase-date"
               type="text"
-              value={invoiceNumber}
-              onChange={(e) => onInvoiceChange(e.target.value)}
-              placeholder="Ej. FAC-88492"
-              className="w-full h-11 pl-9 pr-3 rounded-lg bg-surface-container-low text-on-surface font-code-num text-code-num uppercase placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary-container/30 transition-all"
+              readOnly
+              value={purchaseDate}
+              className="w-full h-11 pl-9 pr-3 rounded-lg bg-surface-container text-on-surface-variant font-code-num text-code-num cursor-not-allowed select-none"
             />
           </div>
         </div>

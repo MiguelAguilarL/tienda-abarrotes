@@ -4,6 +4,30 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 
 ---
 
+## [Ajustes en Encabezado de Compras] - 2026-12-05
+
+### Cambios Realizados
+- **`frontend/src/components/compra/PurchaseHeaderForm.jsx` y `frontend/src/pages/compra/CompraPage.jsx`**:
+  - La **Fecha de Recepción** ahora es automática (solo lectura) y se envía siempre con la fecha actual del día al registrar la compra.
+  - Se eliminó el campo **N° Factura / Remisión** y se ajustó la cuadrícula del encabezado a 3 columnas (`md:grid-cols-3`).
+
+### Verificación
+- Frontend: `pnpm --dir frontend run lint` y `pnpm --dir frontend run build` aprobados sin errores.
+
+---
+
+## [Acceso Rápido de Empleados sin Contraseña (ID + Tarjetas)] - 2026-12-05
+
+### Cambios Realizados
+- **`frontend/src/components/login/LoginCard.jsx`**:
+  - Se eliminó el campo de contraseña para alinearse al esquema real de `empleado` (`id_empleado`, `nombre_empleado`, `puesto`).
+  - Se implementó el acceso híbrido: campo rápido por ID o nombre (`Enter` para ingresar) + grid responsive de tarjetas clicables de todos los empleados cargados desde `GET /api/empleados`, con iniciales, `id_empleado`, puesto y redirección automática a `/venta` (Vendedor) o `/compra` (Almacén).
+
+### Verificación
+- Frontend: `pnpm --dir frontend run lint` y `pnpm --dir frontend run build` aprobados sin errores.
+
+---
+
 ## [Módulo de Corte de Caja con Arqueo Físico y Diferencia] - 2026-12-05
 
 ### Cambios Realizados

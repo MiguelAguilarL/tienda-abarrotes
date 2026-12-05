@@ -35,7 +35,7 @@ export default function CompraPage() {
       const created = await tiendaApi.createCompra({
         id_proveedor: order.providerId,
         id_empleado: employee.id_empleado,
-        fecha_compra: order.purchaseDate,
+        fecha_compra: new Date().toISOString().split('T')[0],
         items: order.items.map((row) => ({
           id_producto: row.id_producto,
           cantidad_compra: row.cantidad_compra,
@@ -98,9 +98,6 @@ export default function CompraPage() {
               onProviderChange={order.setProviderId}
               employeeLabel={employeeLabel}
               purchaseDate={order.purchaseDate}
-              onDateChange={order.setPurchaseDate}
-              invoiceNumber={order.invoiceNumber}
-              onInvoiceChange={order.setInvoiceNumber}
             />
 
             <PurchaseItemsTable
