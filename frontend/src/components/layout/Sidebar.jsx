@@ -4,14 +4,11 @@ import { clearSessionEmployee } from '../../services/api';
 const POS_LINKS = [
   { to: '/venta', label: 'Punto de Venta', icon: 'point_of_sale' },
   { to: '/reportes', label: 'Reportes', icon: 'bar_chart' },
-  { to: '/inventario', label: 'Inventario', icon: 'inventory_2' },
-  { to: '/compra', label: 'Compras', icon: 'local_shipping' },
 ];
 
 const WAREHOUSE_LINKS = [
   { to: '/compra', label: 'Compras', icon: 'local_shipping' },
   { to: '/inventario', label: 'Inventario', icon: 'inventory_2' },
-  { to: '/venta', label: 'Punto de Venta', icon: 'point_of_sale' },
   { to: '/reportes', label: 'Reportes', icon: 'analytics' },
 ];
 

@@ -4,6 +4,35 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 
 ---
 
+## [Script SQL de Triggers FIFO para Inventario] - 2026-12-02
+
+### Cambios Realizados
+- **`references/bd/triggers.sql`**: Se elaboró el script de triggers MySQL alineado a `references/bd/estructura.sql`:
+  - `trg_d_compra_aumentar_inventario` (`AFTER INSERT ON d_compra`): crea automáticamente un nuevo lote en `inventario` usando `compra.fecha_compra` como `f_entrada`, respetando `@f_caducidad_lote` si se define en sesión o calculando caducidad estimada por categoría.
+  - `trg_d_venta_descontar_inventario_fifo` (`AFTER INSERT ON d_venta`): valida stock disponible (`SIGNAL SQLSTATE '45000'`) y descuenta unidades lote por lote en orden **FIFO** (`ORDER BY f_entrada ASC, id_inventario ASC FOR UPDATE`), eliminando los lotes agotados.
+
+---
+
+## [Separación de Secciones y Reportes por Rol (Vendedor vs Almacén)] - 2026-12-02
+
+### Cambios Realizados
+- **Protección de Rutas por Rol (`frontend/src/components/common/RoleRoute.jsx`, `frontend/src/App.jsx`)**:
+  - Se creó el componente `RoleRoute` para validar sesión activa (`getSessionEmployee()`) y restringir acceso por `puesto`:
+    - `Vendedor`: acceso exclusivo a `/venta` y `/reportes` (redirige a `/venta` si intenta abrir `/compra` o `/inventario`).
+    - `Almacen`: acceso exclusivo a `/compra`, `/inventario` y `/reportes` (redirige a `/compra` si intenta abrir `/venta`).
+    - Sin sesión activa: redirige a `/login`.
+- **Navegación Lateral Segmentada (`frontend/src/components/layout/Sidebar.jsx`)**:
+  - `POS_LINKS` (Vendedor): únicamente **Punto de Venta** (`/venta`) y **Reportes** (`/reportes`), en línea con `references/ui/venta.html`.
+  - `WAREHOUSE_LINKS` (Almacén): únicamente **Compras** (`/compra`), **Inventario** (`/inventario`) y **Reportes** (`/reportes`), en línea con `references/ui/compra.html`.
+- **Reportes y Estadísticas Separados por Rol (`frontend/src/pages/reportes/ReportesPage.jsx`, `frontend/src/components/reportes/ReportesEstadisticasTab.jsx`)**:
+  - Para **Vendedor**: solo se muestran las pestañas **Ventas** y **Estadísticas** (cliente con más compras, empleado líder del mes y promedio mensual de unidades vendidas por producto); se omite la pestaña/tabla/modal de Compras y las peticiones de compras y proveedores.
+  - Para **Almacén**: solo se muestran las pestañas **Compras** y **Estadísticas** (gasto del mes, promedio por compra, gasto histórico total, total gastado por proveedor y detalle de compras por proveedor y mes); se omite la pestaña/tabla/modal de Ventas y las métricas de ventas.
+
+### Verificación
+- Frontend: `pnpm --dir frontend run lint` (0 errores) y compilación con Vite (`54` módulos compilados en `344ms`).
+
+---
+
 ## [Consultas SQL en Reportes y Filtros de Inventario] - 2026-11-17
 
 ### Cambios Realizados
