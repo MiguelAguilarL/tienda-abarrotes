@@ -271,7 +271,7 @@ export const tiendaModel = {
         preparedItems.push({
           id_producto: prod.id_producto,
           cantidad_venta: item.cantidad_venta,
-          p_unitario: Number(prod.p_actual),
+          p_unitario: Number((Number(prod.p_actual) * 1.2).toFixed(2)),
         });
       }
 

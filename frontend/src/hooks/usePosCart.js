@@ -70,7 +70,7 @@ export function usePosCart({ onRequestCheckout } = {}) {
         {
           id_producto: product.id_producto,
           nombre_producto: product.nombre_producto,
-          p_unitario: product.p_actual,
+          p_unitario: Number((Number(product.p_actual) * 1.2).toFixed(2)),
           cantidad: 1,
         },
       ];

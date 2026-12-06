@@ -101,7 +101,7 @@ export default function ProductCatalogTable({
 
                     <td className="py-3 px-4 text-right">
                       <span className="font-headline-sm text-headline-sm font-bold text-on-surface">
-                        {formatCurrency(prod.p_actual)}
+                        {formatCurrency(Number((Number(prod.p_actual) * 1.2).toFixed(2)))}
                       </span>
                     </td>
 

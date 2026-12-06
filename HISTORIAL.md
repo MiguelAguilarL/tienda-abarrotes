@@ -4,6 +4,19 @@ Este archivo documenta en orden cronológico inverso todos los cambios, decision
 
 ---
 
+## [Precio de Venta con +20% sobre `p_actual` (Costo Base)] - 2026-12-05
+
+### Cambios Realizados
+- **Compras (`usePurchaseOrder.js`)**: Se mantiene `producto.p_actual` como costo unitario por defecto al registrar compras.
+- **Ventas (`backend/src/models/tiendaModel.js`, `frontend/src/hooks/usePosCart.js`, `frontend/src/components/venta/ProductCatalogTable.jsx`)**:
+  - El precio de venta unitario (`d_venta.p_unitario`) ahora se calcula automáticamente como `p_actual * 1.20` (redondeado a 2 decimales) tanto en el catálogo y ticket del POS como al insertar la venta en MySQL.
+
+### Verificación
+- Backend: `node --check` aprobado.
+- Frontend: `pnpm --dir frontend run lint` y `pnpm --dir frontend run build` aprobados sin errores.
+
+---
+
 ## [Eliminación Real de Lotes en Inventario] - 2026-12-05
 
 ### Cambios Realizados
